@@ -1,0 +1,19 @@
+{
+  "name": "seanime-nonton-indo",
+  "version": "1.0.0",
+  "description": "Seanime Online Streaming Provider extensions ported from ExtremeBoyGG/nonton-indo",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "bun run scripts/build.ts",
+    "test": "bun run scripts/test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "cheerio": "^1.0.0",
+    "crypto-js": "^4.2.0",
+    "@types/crypto-js": "^4.2.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

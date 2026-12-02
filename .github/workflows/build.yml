@@ -1,0 +1,46 @@
+name: Build Seanime Extensions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "types/**"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Build manifests and marketplace.json
+        env:
+          SEANIME_GITHUB_REPO: ${{ github.repository }}
+          SEANIME_GITHUB_BRANCH: main
+        run: bun run build
+
+      - name: Commit updated dist and marketplace.json
+        run: |
+          if [ -n "$(git status --porcelain dist marketplace.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist marketplace.json
+            git commit -m "chore: rebuild extension manifests"
+            git push
+          fi

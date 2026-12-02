@@ -1,0 +1,23 @@
+{
+  "id": "nonton-indo-oploverz",
+  "name": "Oploverz",
+  "description": "Oploverz (oploverz.ch) Indonesian subtitle anime provider ported from nonton-indo.",
+  "manifestURI": "",
+  "version": "1.0.0",
+  "author": "nonton-indo (ported to Seanime)",
+  "type": "onlinestream-provider",
+  "language": "javascript",
+  "lang": "id",
+  "userConfig": {
+    "requiresConfig": false,
+    "version": 1,
+    "fields": [
+      {
+        "name": "baseUrl",
+        "label": "Base URL",
+        "type": "text",
+        "default": "https://oploverz.ch"
+      }
+    ]
+  }
+}
