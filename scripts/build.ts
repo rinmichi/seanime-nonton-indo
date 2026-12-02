@@ -78,6 +78,17 @@ for (const dir of providerDirs) {
     const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"))
     const id: string = manifest.id
 
+    // Match Seanime's manifestSanityCheck limits
+    if (!id || id.length < 3 || id.length > 40 || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(id)) {
+        throw new Error(`Invalid extension id "${id}" in ${manifestFile}`)
+    }
+    if (!manifest.name || manifest.name.length > 50) {
+        throw new Error(`Extension name too long (>50 chars) in ${manifestFile}`)
+    }
+    if (!manifest.author || manifest.author.length > 25) {
+        throw new Error(`Extension author "${manifest.author}" too long (>25 chars) in ${manifestFile}`)
+    }
+
     const result = await esbuild.build({
         entryPoints: [entryFile],
         bundle: true,
