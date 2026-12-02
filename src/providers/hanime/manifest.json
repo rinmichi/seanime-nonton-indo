@@ -4,7 +4,7 @@
   "description": "Hanime (hanime.tv) NSFW anime streaming provider ported from nonton-indo (uses catalog API + ChromeDP stream capture).",
   "manifestURI": "",
   "version": "1.0.0",
-  "author": "nonton-indo (ported to Seanime)",
+  "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",
   "lang": "en",
