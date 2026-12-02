@@ -104,23 +104,35 @@ async function testProvider(id: string, customQuery?: string): Promise<TestResul
             return res
         }
 
-        // Try latest episode first (older episodes on streaming sites often have expired mirrors), then first episode
+        // Simulate Seanime's getProviderEpisodeServers: loop through ALL configured episodeServers
         const epCandidates = episodes.length > 1 ? [episodes[episodes.length - 1], episodes[0]] : [episodes[0]]
         let lastErr = ""
         for (const ep of epCandidates) {
             res.firstEpisode = `#${ep.number} ${ep.title || ""} (${ep.id})`
-            try {
-                const serverRes = await provider.findEpisodeServer(ep, settings.episodeServers[0])
-                res.serverUsed = serverRes?.server
-                res.videoSourceCount = serverRes?.videoSources?.length ?? 0
-                if (res.videoSourceCount > 0) {
-                    const first = serverRes.videoSources[0]
-                    res.sampleSource = `[${first.type}] ${first.quality} -> ${first.url.slice(0, 80)}`
-                    lastErr = ""
-                    break
+            const workingServers: string[] = []
+            let totalSources = 0
+            let firstSample = ""
+            for (const srv of settings.episodeServers) {
+                try {
+                    const serverRes = await provider.findEpisodeServer(ep, srv)
+                    if (serverRes?.videoSources?.length > 0) {
+                        workingServers.push(`${serverRes.server}(${serverRes.videoSources.length})`)
+                        totalSources += serverRes.videoSources.length
+                        if (!firstSample) {
+                            const first = serverRes.videoSources[0]
+                            firstSample = `[${first.type}] ${first.quality} -> ${first.url.slice(0, 80)}`
+                        }
+                    }
+                } catch (e: any) {
+                    lastErr = e?.message || String(e)
                 }
-            } catch (e: any) {
-                lastErr = e?.message || String(e)
+            }
+            if (totalSources > 0) {
+                res.serverUsed = workingServers.join(", ")
+                res.videoSourceCount = totalSources
+                res.sampleSource = firstSample
+                lastErr = ""
+                break
             }
         }
         if (res.videoSourceCount === 0) {

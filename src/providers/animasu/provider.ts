@@ -1,7 +1,7 @@
 /// <reference path="../../../types/core.d.ts" />
 /// <reference path="../../../types/online-streaming-provider.d.ts" />
 
-import { BROWSER_UA, fixUrl, getBaseUrl, getSearchQueries } from "../../shared/utils"
+import { BROWSER_UA, cachedFetchText, fixUrl, getBaseUrl, getSearchQueries } from "../../shared/utils"
 import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
 
 const DEFAULT_URL = "https://animasuid.com"
@@ -20,7 +20,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "mirror", "direct"],
+            episodeServers: ["default"],
             supportsDub: false,
         }
     }
@@ -71,10 +71,9 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
-        const res = await fetch(epUrl, { headers: this.headers(base) })
+        const res = await cachedFetchText(epUrl, this.headers(base))
         if (!res.ok) throw new Error(`Animasu failed to load page (${res.status})`)
-        const html = await res.text()
-        const $ = LoadDoc(html)
+        const $ = LoadDoc(res.text)
 
         const candidates: string[] = []
         const seen = new Set<string>()

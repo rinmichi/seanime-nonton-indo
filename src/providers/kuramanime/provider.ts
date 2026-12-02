@@ -124,6 +124,16 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
+        const requested = _server === "default" ? "kuramadrive" : _server
+        const cacheKey = `kuramanime_groups:${epUrl}`
+
+        try {
+            const cached = $store.get<{ ts: number; groups: ExtractedGroup[] }>(cacheKey)
+            if (cached && Date.now() - cached.ts < 120000) {
+                return pickEpisodeServer(cached.groups, requested, "kuramadrive")
+            }
+        } catch {}
+
         const res = await fetch(epUrl, { headers: this.headers(base) })
         if (!res.ok) throw new Error(`Kuramanime failed to load episode (${res.status})`)
 
@@ -262,7 +272,12 @@ export class Provider implements AnimeProvider {
             groups.push(...fallbackGroups)
         }
 
-        const requested = _server === "default" ? "kuramadrive" : _server
+        if (groups.length > 0) {
+            try {
+                $store.set(cacheKey, { ts: Date.now(), groups })
+            } catch {}
+        }
+
         return pickEpisodeServer(groups, requested, "kuramadrive")
     }
 }

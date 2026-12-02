@@ -28,7 +28,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "mp4", "mirror"],
+            episodeServers: ["mp4", "mirror"],
             supportsDub: false,
         }
     }
@@ -179,8 +179,17 @@ export class Provider implements AnimeProvider {
             throw new Error("Sokuja could not find episodeId")
         }
 
+        const cacheKey = `sokuja_groups:${pageUrl}::${epId}`
+        try {
+            const cached = $store.get<{ ts: number; groups: ExtractedGroup[] }>(cacheKey)
+            if (cached && Date.now() - cached.ts < 120000) {
+                return pickEpisodeServer(cached.groups, _server, "mp4")
+            }
+        } catch {}
+
         const apiRes = await fetch(`${base}/api/video-mirrors?e=${encodeURIComponent(epId)}`, {
             headers: this.headers(base),
+            timeout: 12,
         })
         if (!apiRes.ok) throw new Error(`Sokuja video-mirrors API failed (${apiRes.status})`)
         const data = await apiRes.json()
@@ -228,6 +237,12 @@ export class Provider implements AnimeProvider {
 
         groups.push(...extractedEmbeds)
 
-        return pickEpisodeServer(groups, _server, "default")
+        if (groups.length > 0) {
+            try {
+                $store.set(cacheKey, { ts: Date.now(), groups })
+            } catch {}
+        }
+
+        return pickEpisodeServer(groups, _server, "mp4")
     }
 }

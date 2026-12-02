@@ -221,19 +221,46 @@ export function getSearchQueries(opts: SearchOptions): string[] {
     }
 
     push(opts.query)
-    if (opts.media?.romajiTitle) push(opts.media.romajiTitle)
-    if (opts.media?.englishTitle) push(opts.media.englishTitle)
+    if (!opts.query) {
+        if (opts.media?.romajiTitle) push(opts.media.romajiTitle)
+        if (opts.media?.englishTitle) push(opts.media.englishTitle)
+    }
 
-    // Add simplified variants (strip colons/punctuation) as fallbacks
-    const baseList = [...candidates]
-    for (const c of baseList) {
-        const noColon = c.split(":")[0]?.trim()
-        if (noColon && noColon.length >= 3) push(noColon)
-        const cleaned = c.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim()
+    // Add simplified fallback (strip colons/punctuation) only if exact query yields 0 results
+    const base = candidates[0]
+    if (base) {
+        const cleaned = base.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim()
         if (cleaned && cleaned.length >= 3) push(cleaned)
     }
 
     return candidates
+}
+
+export async function cachedFetchText(
+    url: string,
+    headers: Record<string, string>,
+    ttlMs = 120000,
+    timeout = 12,
+): Promise<{ ok: boolean; status: number; text: string; cookies: Record<string, string> }> {
+    const cacheKey = `http_cache:${url}`
+    try {
+        const cached = $store.get<{ ts: number; status: number; text: string; cookies: Record<string, string> }>(
+            cacheKey,
+        )
+        if (cached && Date.now() - cached.ts < ttlMs) {
+            return { ok: cached.status >= 200 && cached.status < 300, status: cached.status, text: cached.text, cookies: cached.cookies || {} }
+        }
+    } catch {}
+
+    const res = await fetch(url, { headers, timeout })
+    const text = await res.text()
+    const cookies = res.cookies || {}
+    if (res.ok) {
+        try {
+            $store.set(cacheKey, { ts: Date.now(), status: res.status, text, cookies })
+        } catch {}
+    }
+    return { ok: res.ok, status: res.status, text, cookies }
 }
 
 export function normalizeEpisodes(raw: EpisodeDetails[]): EpisodeDetails[] {

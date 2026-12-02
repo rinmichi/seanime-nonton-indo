@@ -27,7 +27,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "pixeldrain", "filedon", "krakenfiles", "direct"],
+            episodeServers: ["filedon", "pixeldrain", "krakenfiles", "direct"],
             supportsDub: false,
         }
     }
@@ -116,7 +116,16 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
-        const res = await fetch(epUrl, { headers: this.headers() })
+        const cacheKey = `otakudesu_groups:${epUrl}`
+
+        try {
+            const cached = $store.get<{ ts: number; groups: ExtractedGroup[] }>(cacheKey)
+            if (cached && Date.now() - cached.ts < 120000) {
+                return pickEpisodeServer(cached.groups, _server, "filedon")
+            }
+        } catch {}
+
+        const res = await fetch(epUrl, { headers: this.headers(), timeout: 12 })
         if (!res.ok) throw new Error(`Otakudesu failed to load episode (${res.status})`)
         const html = await res.text()
         const $ = LoadDoc(html)
@@ -164,6 +173,12 @@ export class Provider implements AnimeProvider {
             )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        if (groups.length > 0) {
+            try {
+                $store.set(cacheKey, { ts: Date.now(), groups })
+            } catch {}
+        }
+
+        return pickEpisodeServer(groups, _server, "filedon")
     }
 }

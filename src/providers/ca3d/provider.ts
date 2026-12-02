@@ -3,13 +3,19 @@
 
 import {
     BROWSER_UA,
+    cachedFetchText,
     fixUrl,
     getBaseUrl,
     getSearchQueries,
     normalizeEpisodes,
     unflattenDevalue,
 } from "../../shared/utils"
-import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
+import {
+    ExtractedGroup,
+    filterCandidatesForServer,
+    pickEpisodeServer,
+    resolveEmbedUrl,
+} from "../../shared/extractors"
 
 const DEFAULT_URL = "https://ca3d.site"
 
@@ -27,16 +33,16 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "dailymotion", "okru", "rubyvid", "gdrive", "dtube"],
+            episodeServers: ["rubyvid", "okru", "dailymotion", "dtube", "gdrive"],
             supportsDub: false,
         }
     }
 
     private async routeData(path: string): Promise<Record<string, any>[]> {
         const base = this.baseUrl()
-        const res = await fetch(`${base}${path}/__data.json`, { headers: this.headers(base) })
+        const res = await cachedFetchText(`${base}${path}/__data.json`, this.headers(base))
         if (!res.ok) return []
-        const text = await res.text()
+        const text = res.text
         const firstLine = text.split(/\r?\n/).find((l) => l.trim().length > 0)
         if (!firstLine) return []
         const root = JSON.parse(firstLine)
@@ -175,10 +181,9 @@ export class Provider implements AnimeProvider {
         }
 
         if (servers.length === 0) {
-            const res = await fetch(epUrl, { headers: this.headers(base) })
+            const res = await cachedFetchText(epUrl, this.headers(base))
             if (res.ok) {
-                const html = await res.text()
-                const $ = LoadDoc(html)
+                const $ = LoadDoc(res.text)
                 $('select option[value^="http"]').each((_, opt) => {
                     const val = opt.attr("value")
                     if (val) servers.push({ label: opt.text().trim(), url: val })
@@ -193,12 +198,17 @@ export class Provider implements AnimeProvider {
             return true
         })
 
+        const filtered = filterCandidatesForServer(uniqueServers, _server)
+        if (filtered.length === 0) {
+            throw new Error(`Server "${_server}" not available on this episode.`)
+        }
+
         const groups = (
             await Promise.all(
-                uniqueServers.map((s) => resolveEmbedUrl(s.url, `${base}/`, { label: s.label })),
+                filtered.map((s) => resolveEmbedUrl(s.url, `${base}/`, { label: s.label })),
             )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        return pickEpisodeServer(groups, _server, "rubyvid")
     }
 }

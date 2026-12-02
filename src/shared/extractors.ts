@@ -1044,23 +1044,12 @@ export async function extractGeneric(url: string, referer: string, label = ""): 
     }
 }
 
-export async function resolveEmbedUrl(
-    rawUrl: string,
-    referer: string,
-    options?: { label?: string; qualityHint?: string },
-): Promise<ExtractedGroup | null> {
-    if (!rawUrl) return null
-    const url = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim()
-    if (!url.startsWith("http")) return null
-
-    const lower = url.toLowerCase()
-    const label = options?.label || ""
-    const qualityHint = options?.qualityHint || ""
-
-    if (lower.includes("btube3.php")) return extractBtube(url, referer, label)
-    if (lower.includes("xtwap.top")) return extractXtwap(url, referer, label)
-    if (lower.includes("dailymotion.com") || lower.includes("dai.ly")) return extractDailymotion(url, label)
-    if (lower.includes("ok.ru")) return extractOkru(url, label)
+export function classifyEmbedServer(rawUrl: string): string {
+    const lower = rawUrl.trim().toLowerCase()
+    if (lower.includes("btube3.php")) return "btube"
+    if (lower.includes("xtwap.top")) return "cepat"
+    if (lower.includes("dailymotion.com") || lower.includes("dai.ly")) return "dailymotion"
+    if (lower.includes("ok.ru")) return "okru"
     if (
         lower.includes("vidhide") ||
         lower.includes("morencius.com") ||
@@ -1076,31 +1065,108 @@ export async function resolveEmbedUrl(
         lower.includes("movearnpre") ||
         lower.includes("smoothpre")
     ) {
-        return extractVidhide(url, referer, label)
+        return "vidhide"
     }
-    if (lower.includes("rumble.com")) return extractRumble(url, label)
-    if (lower.includes("playmogo.com") || lower.includes("dood") || lower.includes("ds2play")) {
-        return extractPlaymogo(url, label)
-    }
-    if (lower.includes("rubyvid") || lower.includes("streamruby")) return extractRubyvid(url, referer, label)
-    if (lower.includes("drive.google.com")) return extractGDrive(url, label)
-    if (lower.includes("d.tube")) return extractDTube(url, label)
-    if (lower.includes("pixeldrain.com")) return extractPixeldrain(url, qualityHint, label)
-    if (lower.includes("krakenfiles.com")) return extractKrakenfiles(url, qualityHint, label)
-    if (lower.includes("filedon.co")) return extractFiledon(url, qualityHint, label)
-    if (lower.includes("berkasdrive.com") || lower.includes("dlgan.halahgan.com")) {
-        return extractBerkasdrive(url, referer, qualityHint, label)
-    }
-    if (lower.includes("blogger.com")) return extractBlogger(url, referer, label)
-    if (lower.includes("upbolt.")) return extractUpbolt(url, referer, label)
-    if (lower.includes("vkspeed.com")) return extractVkspeed(url, referer, label)
-    if (lower.includes("streampoi.com") || lower.includes("stmpoi.com")) return extractStreampoi(url, referer, label)
-    if (lower.includes("vidara.to")) return extractVidara(url, referer, label)
-    if (lower.includes("mp4upload.com")) return extractMp4Upload(url, label)
-    if (lower.includes("yourupload.com")) return extractYourUpload(url, label)
-    if (lower.includes("gofile.io")) return extractGofile(url, label)
+    if (lower.includes("rumble.com")) return "rumble"
+    if (lower.includes("playmogo.com")) return "playmogo"
+    if (lower.includes("dood") || lower.includes("ds2play")) return "doodstream"
+    if (lower.includes("rubyvid") || lower.includes("streamruby")) return "rubyvid"
+    if (lower.includes("drive.google.com")) return "gdrive"
+    if (lower.includes("d.tube")) return "dtube"
+    if (lower.includes("pixeldrain.com")) return "pixeldrain"
+    if (lower.includes("krakenfiles.com")) return "krakenfiles"
+    if (lower.includes("filedon.co")) return "filedon"
+    if (lower.includes("berkasdrive.com") || lower.includes("dlgan.halahgan.com")) return "berkasdrive"
+    if (lower.includes("blogger.com")) return "blogger"
+    if (lower.includes("upbolt.")) return "upbolt"
+    if (lower.includes("vkspeed.com")) return "vkspeed"
+    if (lower.includes("streampoi.com") || lower.includes("stmpoi.com")) return "streampoi"
+    if (lower.includes("vidara.to")) return "vidara"
+    if (lower.includes("mp4upload.com")) return "mp4upload"
+    if (lower.includes("yourupload.com")) return "yourupload"
+    if (lower.includes("gofile.io")) return "gofile"
+    const directType = detectSourceType(rawUrl)
+    if (directType === "mp4" || directType === "m3u8") return "direct"
+    return "mirror"
+}
 
-    return extractGeneric(url, referer, label)
+export function filterCandidatesForServer<T extends { url: string }>(
+    candidates: T[],
+    requestedServer: string,
+): T[] {
+    const target = (requestedServer || "default").toLowerCase()
+    if (target === "default") return candidates
+    return candidates.filter((c) => {
+        const cls = classifyEmbedServer(c.url)
+        if (cls === target) return true
+        if (target === "doodstream" && cls === "playmogo") return true
+        if (target === "playmogo" && cls === "doodstream") return true
+        return false
+    })
+}
+
+export async function resolveEmbedUrl(
+    rawUrl: string,
+    referer: string,
+    options?: { label?: string; qualityHint?: string },
+): Promise<ExtractedGroup | null> {
+    if (!rawUrl) return null
+    const url = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim()
+    if (!url.startsWith("http")) return null
+
+    const cls = classifyEmbedServer(url)
+    const label = options?.label || ""
+    const qualityHint = options?.qualityHint || ""
+
+    switch (cls) {
+        case "btube":
+            return extractBtube(url, referer, label)
+        case "cepat":
+            return extractXtwap(url, referer, label)
+        case "dailymotion":
+            return extractDailymotion(url, label)
+        case "okru":
+            return extractOkru(url, label)
+        case "vidhide":
+            return extractVidhide(url, referer, label)
+        case "rumble":
+            return extractRumble(url, label)
+        case "playmogo":
+        case "doodstream":
+            return extractPlaymogo(url, label)
+        case "rubyvid":
+            return extractRubyvid(url, referer, label)
+        case "gdrive":
+            return extractGDrive(url, label)
+        case "dtube":
+            return extractDTube(url, label)
+        case "pixeldrain":
+            return extractPixeldrain(url, qualityHint, label)
+        case "krakenfiles":
+            return extractKrakenfiles(url, qualityHint, label)
+        case "filedon":
+            return extractFiledon(url, qualityHint, label)
+        case "berkasdrive":
+            return extractBerkasdrive(url, referer, qualityHint, label)
+        case "blogger":
+            return extractBlogger(url, referer, label)
+        case "upbolt":
+            return extractUpbolt(url, referer, label)
+        case "vkspeed":
+            return extractVkspeed(url, referer, label)
+        case "streampoi":
+            return extractStreampoi(url, referer, label)
+        case "vidara":
+            return extractVidara(url, referer, label)
+        case "mp4upload":
+            return extractMp4Upload(url, label)
+        case "yourupload":
+            return extractYourUpload(url, label)
+        case "gofile":
+            return extractGofile(url, label)
+        default:
+            return extractGeneric(url, referer, label)
+    }
 }
 
 export function pickEpisodeServer(
@@ -1128,19 +1194,25 @@ export function pickEpisodeServer(
         }
     }
 
-    if (target !== "default" && mergedByServer[target]) {
-        const chosen = mergedByServer[target]
-        return {
-            server: requestedServer,
-            headers: chosen.headers,
-            videoSources: deduplicateVideoSources(chosen.videoSources),
+    if (target !== "default") {
+        const chosen =
+            mergedByServer[target] ||
+            (target === "doodstream" ? mergedByServer["playmogo"] : undefined) ||
+            (target === "playmogo" ? mergedByServer["doodstream"] : undefined)
+        if (chosen) {
+            return {
+                server: requestedServer,
+                headers: chosen.headers,
+                videoSources: deduplicateVideoSources(chosen.videoSources),
+            }
         }
+        throw new Error(`Server "${requestedServer}" not available for this episode.`)
     }
 
     if (order.length > 0) {
         const chosen = mergedByServer[order[0]]
         return {
-            server: target === "default" ? defaultName : requestedServer,
+            server: defaultName,
             headers: chosen.headers,
             videoSources: deduplicateVideoSources(chosen.videoSources),
         }

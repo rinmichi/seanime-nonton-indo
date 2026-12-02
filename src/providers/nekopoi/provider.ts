@@ -3,12 +3,18 @@
 
 import {
     MOBILE_UA,
+    cachedFetchText,
     fixUrl,
     getBaseUrl,
     getSearchQueries,
     normalizeEpisodes,
 } from "../../shared/utils"
-import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
+import {
+    ExtractedGroup,
+    filterCandidatesForServer,
+    pickEpisodeServer,
+    resolveEmbedUrl,
+} from "../../shared/extractors"
 
 const DEFAULT_URL = "https://nekopoi.care"
 
@@ -26,7 +32,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "playmogo", "streampoi", "vidara", "direct"],
+            episodeServers: ["playmogo", "streampoi", "vidara", "direct"],
             supportsDub: false,
         }
     }
@@ -142,46 +148,53 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
-        const res = await fetch(epUrl, { headers: this.headers() })
+        const res = await cachedFetchText(epUrl, this.headers())
         if (!res.ok) throw new Error(`Nekopoi failed to load episode (${res.status})`)
-        const html = await res.text()
-        const $ = LoadDoc(html)
+        const $ = LoadDoc(res.text)
 
-        const embeds: string[] = []
+        if (_server === "direct") {
+            const directSources: VideoSource[] = []
+            $("video source[src]").each((_, source) => {
+                const src = (source.attr("src") || "").trim()
+                if (src.startsWith("http")) {
+                    directSources.push({
+                        url: src,
+                        type: src.includes(".m3u8") ? "m3u8" : "mp4",
+                        quality: "auto",
+                        subtitles: [],
+                    })
+                }
+            })
+            if (directSources.length === 0) {
+                throw new Error('Server "direct" not available on this episode.')
+            }
+            return {
+                server: "direct",
+                headers: { Referer: `${base}/`, "User-Agent": MOBILE_UA },
+                videoSources: directSources,
+            }
+        }
+
+        const embeds: { url: string }[] = []
         const seen = new Set<string>()
         $("div.nk-player-frame iframe, div.player-embed iframe, div.tab-content iframe, iframe[src]").each(
             (_, iframe) => {
                 const src = (iframe.attr("src") || "").trim()
                 if (!src.startsWith("http") || src.includes("discord.com") || seen.has(src)) return
                 seen.add(src)
-                embeds.push(src)
+                embeds.push({ url: src })
             },
         )
 
-        const groups: ExtractedGroup[] = (
-            await Promise.all(embeds.map((src) => resolveEmbedUrl(src, epUrl)))
-        ).filter((g): g is ExtractedGroup => g !== null)
-
-        const directSources: VideoSource[] = []
-        $("video source[src]").each((_, source) => {
-            const src = (source.attr("src") || "").trim()
-            if (src.startsWith("http")) {
-                directSources.push({
-                    url: src,
-                    type: src.includes(".m3u8") ? "m3u8" : "mp4",
-                    quality: "auto",
-                    subtitles: [],
-                })
-            }
-        })
-        if (directSources.length > 0) {
-            groups.push({
-                server: "direct",
-                headers: { Referer: `${base}/`, "User-Agent": MOBILE_UA },
-                videoSources: directSources,
-            })
+        const filtered = filterCandidatesForServer(embeds, _server)
+        if (filtered.length === 0) {
+            throw new Error(`Server "${_server}" not available on this episode.`)
         }
 
-        return pickEpisodeServer(groups, _server, "default")
+        const groups: ExtractedGroup[] = (
+            await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl)))
+        ).filter((g): g is ExtractedGroup => g !== null)
+
+        return pickEpisodeServer(groups, _server, "playmogo")
     }
 }

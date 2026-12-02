@@ -27,7 +27,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "berkasdrive", "krakenfiles", "pixeldrain"],
+            episodeServers: ["berkasdrive", "krakenfiles", "pixeldrain", "direct"],
             supportsDub: false,
         }
     }
@@ -104,7 +104,15 @@ export class Provider implements AnimeProvider {
         const pageUrl = fixUrl(parts[0] || episode.url, base)
         const epId = parts[1] || "1"
 
-        const res = await fetch(pageUrl, { headers: this.headers(base) })
+        const cacheKey = `nimegami_groups:${pageUrl}::${epId}`
+        try {
+            const cached = $store.get<{ ts: number; groups: ExtractedGroup[] }>(cacheKey)
+            if (cached && Date.now() - cached.ts < 120000) {
+                return pickEpisodeServer(cached.groups, _server, "berkasdrive")
+            }
+        } catch {}
+
+        const res = await fetch(pageUrl, { headers: this.headers(base), timeout: 12 })
         if (!res.ok) throw new Error(`Nimegami failed to load episode page (${res.status})`)
         const html = await res.text()
         const $ = LoadDoc(html)
@@ -142,6 +150,7 @@ export class Provider implements AnimeProvider {
                         const r = await fetch(t.href, {
                             headers: this.headers(base),
                             redirect: "manual",
+                            timeout: 8,
                         })
                         const location = getHeader(r.headers, "location")
                         if (!location) return null
@@ -157,6 +166,12 @@ export class Provider implements AnimeProvider {
             )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        if (groups.length > 0) {
+            try {
+                $store.set(cacheKey, { ts: Date.now(), groups })
+            } catch {}
+        }
+
+        return pickEpisodeServer(groups, _server, "berkasdrive")
     }
 }

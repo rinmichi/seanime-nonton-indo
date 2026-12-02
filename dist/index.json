@@ -2,155 +2,155 @@
   {
     "id": "nonton-indo-anichin",
     "name": "Anichin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Anichin (anichin.moe) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-anichin.json",
     "manifestFile": "dist/nonton-indo-anichin.json",
     "payloadFile": "dist/nonton-indo-anichin.js",
-    "sizeBytes": 48834
+    "sizeBytes": 51805
   },
   {
     "id": "nonton-indo-animasu",
     "name": "Animasu",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Animasu (animasuid.com) Indonesian subtitle anime movie provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animasu.json",
     "manifestFile": "dist/nonton-indo-animasu.json",
     "payloadFile": "dist/nonton-indo-animasu.js",
-    "sizeBytes": 44404
+    "sizeBytes": 46802
   },
   {
     "id": "nonton-indo-animeindo",
     "name": "AnimeIndo",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "AnimeIndo (anime-indo.lol) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animeindo.json",
     "manifestFile": "dist/nonton-indo-animeindo.json",
     "payloadFile": "dist/nonton-indo-animeindo.js",
-    "sizeBytes": 47121
+    "sizeBytes": 50093
   },
   {
     "id": "nonton-indo-ca3d",
     "name": "CA3D",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "CA3D (ca3d.site) Indonesian subtitle 3D donghua & anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-ca3d.json",
     "manifestFile": "dist/nonton-indo-ca3d.json",
     "payloadFile": "dist/nonton-indo-ca3d.js",
-    "sizeBytes": 48805
+    "sizeBytes": 51722
   },
   {
     "id": "nonton-indo-donghub",
     "name": "Donghub",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Donghub (donghive.vip) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-donghub.json",
     "manifestFile": "dist/nonton-indo-donghub.json",
     "payloadFile": "dist/nonton-indo-donghub.js",
-    "sizeBytes": 50017
+    "sizeBytes": 52995
   },
   {
     "id": "nonton-indo-hanime",
     "name": "Hanime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "en",
     "description": "Hanime (hanime.tv) NSFW anime streaming provider ported from nonton-indo (uses catalog API + ChromeDP stream capture).",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-hanime.json",
     "manifestFile": "dist/nonton-indo-hanime.json",
     "payloadFile": "dist/nonton-indo-hanime.js",
-    "sizeBytes": 12764
+    "sizeBytes": 12631
   },
   {
     "id": "nonton-indo-kuramanime",
     "name": "Kuramanime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Kuramanime (v20.kuramanime.ing) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuramanime.json",
     "manifestFile": "dist/nonton-indo-kuramanime.json",
     "payloadFile": "dist/nonton-indo-kuramanime.js",
-    "sizeBytes": 50984
+    "sizeBytes": 53132
   },
   {
     "id": "nonton-indo-kuronime",
     "name": "Kuronime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Kuronime (kuronime.sbs) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuronime.json",
     "manifestFile": "dist/nonton-indo-kuronime.json",
     "payloadFile": "dist/nonton-indo-kuronime.js",
-    "sizeBytes": 46351
+    "sizeBytes": 49329
   },
   {
     "id": "nonton-indo-nekopoi",
     "name": "Nekopoi",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Nekopoi (nekopoi.care) Indonesian subtitle NSFW anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nekopoi.json",
     "manifestFile": "dist/nonton-indo-nekopoi.json",
     "payloadFile": "dist/nonton-indo-nekopoi.js",
-    "sizeBytes": 47634
+    "sizeBytes": 50797
   },
   {
     "id": "nonton-indo-nimegami",
     "name": "Nimegami",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Nimegami (nimegami.id) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nimegami.json",
     "manifestFile": "dist/nonton-indo-nimegami.json",
     "payloadFile": "dist/nonton-indo-nimegami.js",
-    "sizeBytes": 46635
+    "sizeBytes": 48809
   },
   {
     "id": "nonton-indo-oploverz",
     "name": "Oploverz",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Oploverz (oploverz.ch) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-oploverz.json",
     "manifestFile": "dist/nonton-indo-oploverz.json",
     "payloadFile": "dist/nonton-indo-oploverz.js",
-    "sizeBytes": 49082
+    "sizeBytes": 52069
   },
   {
     "id": "nonton-indo-otakudesu",
     "name": "Otakudesu",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Otakudesu (otakudesu.blog) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-otakudesu.json",
     "manifestFile": "dist/nonton-indo-otakudesu.json",
     "payloadFile": "dist/nonton-indo-otakudesu.js",
-    "sizeBytes": 46881
+    "sizeBytes": 49001
   },
   {
     "id": "nonton-indo-sokuja",
     "name": "Sokuja",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Sokuja (x6.sokuja.uk) Indonesian subtitle anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json",
     "manifestFile": "dist/nonton-indo-sokuja.json",
     "payloadFile": "dist/nonton-indo-sokuja.js",
-    "sizeBytes": 48945
+    "sizeBytes": 51073
   },
   {
     "id": "nonton-indo-yunshanid",
     "name": "YunshanID",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "YunshanID (yunshanid.site) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-yunshanid.json",
     "manifestFile": "dist/nonton-indo-yunshanid.json",
     "payloadFile": "dist/nonton-indo-yunshanid.js",
-    "sizeBytes": 47228
+    "sizeBytes": 50202
   }
 ]

@@ -3,12 +3,18 @@
 
 import {
     BROWSER_UA,
+    cachedFetchText,
     fixUrl,
     getBaseUrl,
     getSearchQueries,
     normalizeEpisodes,
 } from "../../shared/utils"
-import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
+import {
+    ExtractedGroup,
+    filterCandidatesForServer,
+    pickEpisodeServer,
+    resolveEmbedUrl,
+} from "../../shared/extractors"
 
 const DEFAULT_URL = "https://kuronime.sbs"
 
@@ -26,7 +32,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "krakenfiles", "pixeldrain", "mirror"],
+            episodeServers: ["krakenfiles", "pixeldrain", "mirror"],
             supportsDub: false,
         }
     }
@@ -112,10 +118,9 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
-        const res = await fetch(epUrl, { headers: this.headers(base) })
+        const res = await cachedFetchText(epUrl, this.headers(base))
         if (!res.ok) throw new Error(`Kuronime failed to load episode (${res.status})`)
-        const html = await res.text()
-        const $ = LoadDoc(html)
+        const $ = LoadDoc(res.text)
 
         const candidates: { url: string; label: string }[] = []
         const seen = new Set<string>()
@@ -138,10 +143,15 @@ export class Provider implements AnimeProvider {
             }
         })
 
+        const filtered = filterCandidatesForServer(candidates, _server)
+        if (filtered.length === 0) {
+            throw new Error(`Server "${_server}" not available on this episode.`)
+        }
+
         const groups = (
-            await Promise.all(candidates.map((c) => resolveEmbedUrl(c.url, epUrl, { label: c.label })))
+            await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl, { label: c.label })))
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        return pickEpisodeServer(groups, _server, "krakenfiles")
     }
 }

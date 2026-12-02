@@ -101,21 +101,37 @@ var __ext = (() => {
     return m ? parseInt(m[1], 10) : quality.toLowerCase().includes("auto") ? 9999 : 0;
   }
   function getSearchQueries(opts) {
-    var _a, _b, _c;
+    var _a, _b;
     let candidates = [], push = (q) => {
       if (!q) return;
       let trimmed = q.trim();
       trimmed && !candidates.some((c) => c.toLowerCase() === trimmed.toLowerCase()) && candidates.push(trimmed);
     };
-    push(opts.query), (_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle);
-    let baseList = [...candidates];
-    for (let c of baseList) {
-      let noColon = (_c = c.split(":")[0]) == null ? void 0 : _c.trim();
-      noColon && noColon.length >= 3 && push(noColon);
-      let cleaned = c.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    push(opts.query), opts.query || ((_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle));
+    let base = candidates[0];
+    if (base) {
+      let cleaned = base.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
       cleaned && cleaned.length >= 3 && push(cleaned);
     }
     return candidates;
+  }
+  async function cachedFetchText(url, headers, ttlMs = 12e4, timeout = 12) {
+    let cacheKey = `http_cache:${url}`;
+    try {
+      let cached = $store.get(
+        cacheKey
+      );
+      if (cached && Date.now() - cached.ts < ttlMs)
+        return { ok: cached.status >= 200 && cached.status < 300, status: cached.status, text: cached.text, cookies: cached.cookies || {} };
+    } catch (e) {
+    }
+    let res = await fetch(url, { headers, timeout }), text = await res.text(), cookies = res.cookies || {};
+    if (res.ok)
+      try {
+        $store.set(cacheKey, { ts: Date.now(), status: res.status, text, cookies });
+      } catch (e) {
+      }
+    return { ok: res.ok, status: res.status, text, cookies };
   }
   function normalizeEpisodes(raw) {
     let seen = /* @__PURE__ */ new Set(), valid = [];
@@ -895,12 +911,96 @@ var __ext = (() => {
       return null;
     }
   }
+  function classifyEmbedServer(rawUrl) {
+    let lower = rawUrl.trim().toLowerCase();
+    if (lower.includes("btube3.php")) return "btube";
+    if (lower.includes("xtwap.top")) return "cepat";
+    if (lower.includes("dailymotion.com") || lower.includes("dai.ly")) return "dailymotion";
+    if (lower.includes("ok.ru")) return "okru";
+    if (lower.includes("vidhide") || lower.includes("morencius.com") || lower.includes("minochinos.com") || lower.includes("bingezove.com") || lower.includes("filelions") || lower.includes("streamwish") || lower.includes("wishfast") || lower.includes("earnvid") || lower.includes("ryderjet") || lower.includes("hglink") || lower.includes("dhcplay") || lower.includes("movearnpre") || lower.includes("smoothpre"))
+      return "vidhide";
+    if (lower.includes("rumble.com")) return "rumble";
+    if (lower.includes("playmogo.com")) return "playmogo";
+    if (lower.includes("dood") || lower.includes("ds2play")) return "doodstream";
+    if (lower.includes("rubyvid") || lower.includes("streamruby")) return "rubyvid";
+    if (lower.includes("drive.google.com")) return "gdrive";
+    if (lower.includes("d.tube")) return "dtube";
+    if (lower.includes("pixeldrain.com")) return "pixeldrain";
+    if (lower.includes("krakenfiles.com")) return "krakenfiles";
+    if (lower.includes("filedon.co")) return "filedon";
+    if (lower.includes("berkasdrive.com") || lower.includes("dlgan.halahgan.com")) return "berkasdrive";
+    if (lower.includes("blogger.com")) return "blogger";
+    if (lower.includes("upbolt.")) return "upbolt";
+    if (lower.includes("vkspeed.com")) return "vkspeed";
+    if (lower.includes("streampoi.com") || lower.includes("stmpoi.com")) return "streampoi";
+    if (lower.includes("vidara.to")) return "vidara";
+    if (lower.includes("mp4upload.com")) return "mp4upload";
+    if (lower.includes("yourupload.com")) return "yourupload";
+    if (lower.includes("gofile.io")) return "gofile";
+    let directType = detectSourceType(rawUrl);
+    return directType === "mp4" || directType === "m3u8" ? "direct" : "mirror";
+  }
+  function filterCandidatesForServer(candidates, requestedServer) {
+    let target = (requestedServer || "default").toLowerCase();
+    return target === "default" ? candidates : candidates.filter((c) => {
+      let cls = classifyEmbedServer(c.url);
+      return cls === target || target === "doodstream" && cls === "playmogo" || target === "playmogo" && cls === "doodstream";
+    });
+  }
   async function resolveEmbedUrl(rawUrl, referer, options) {
     if (!rawUrl) return null;
     let url = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim();
     if (!url.startsWith("http")) return null;
-    let lower = url.toLowerCase(), label = (options == null ? void 0 : options.label) || "", qualityHint = (options == null ? void 0 : options.qualityHint) || "";
-    return lower.includes("btube3.php") ? extractBtube(url, referer, label) : lower.includes("xtwap.top") ? extractXtwap(url, referer, label) : lower.includes("dailymotion.com") || lower.includes("dai.ly") ? extractDailymotion(url, label) : lower.includes("ok.ru") ? extractOkru(url, label) : lower.includes("vidhide") || lower.includes("morencius.com") || lower.includes("minochinos.com") || lower.includes("bingezove.com") || lower.includes("filelions") || lower.includes("streamwish") || lower.includes("wishfast") || lower.includes("earnvid") || lower.includes("ryderjet") || lower.includes("hglink") || lower.includes("dhcplay") || lower.includes("movearnpre") || lower.includes("smoothpre") ? extractVidhide(url, referer, label) : lower.includes("rumble.com") ? extractRumble(url, label) : lower.includes("playmogo.com") || lower.includes("dood") || lower.includes("ds2play") ? extractPlaymogo(url, label) : lower.includes("rubyvid") || lower.includes("streamruby") ? extractRubyvid(url, referer, label) : lower.includes("drive.google.com") ? extractGDrive(url, label) : lower.includes("d.tube") ? extractDTube(url, label) : lower.includes("pixeldrain.com") ? extractPixeldrain(url, qualityHint, label) : lower.includes("krakenfiles.com") ? extractKrakenfiles(url, qualityHint, label) : lower.includes("filedon.co") ? extractFiledon(url, qualityHint, label) : lower.includes("berkasdrive.com") || lower.includes("dlgan.halahgan.com") ? extractBerkasdrive(url, referer, qualityHint, label) : lower.includes("blogger.com") ? extractBlogger(url, referer, label) : lower.includes("upbolt.") ? extractUpbolt(url, referer, label) : lower.includes("vkspeed.com") ? extractVkspeed(url, referer, label) : lower.includes("streampoi.com") || lower.includes("stmpoi.com") ? extractStreampoi(url, referer, label) : lower.includes("vidara.to") ? extractVidara(url, referer, label) : lower.includes("mp4upload.com") ? extractMp4Upload(url, label) : lower.includes("yourupload.com") ? extractYourUpload(url, label) : lower.includes("gofile.io") ? extractGofile(url, label) : extractGeneric(url, referer, label);
+    let cls = classifyEmbedServer(url), label = (options == null ? void 0 : options.label) || "", qualityHint = (options == null ? void 0 : options.qualityHint) || "";
+    switch (cls) {
+      case "btube":
+        return extractBtube(url, referer, label);
+      case "cepat":
+        return extractXtwap(url, referer, label);
+      case "dailymotion":
+        return extractDailymotion(url, label);
+      case "okru":
+        return extractOkru(url, label);
+      case "vidhide":
+        return extractVidhide(url, referer, label);
+      case "rumble":
+        return extractRumble(url, label);
+      case "playmogo":
+      case "doodstream":
+        return extractPlaymogo(url, label);
+      case "rubyvid":
+        return extractRubyvid(url, referer, label);
+      case "gdrive":
+        return extractGDrive(url, label);
+      case "dtube":
+        return extractDTube(url, label);
+      case "pixeldrain":
+        return extractPixeldrain(url, qualityHint, label);
+      case "krakenfiles":
+        return extractKrakenfiles(url, qualityHint, label);
+      case "filedon":
+        return extractFiledon(url, qualityHint, label);
+      case "berkasdrive":
+        return extractBerkasdrive(url, referer, qualityHint, label);
+      case "blogger":
+        return extractBlogger(url, referer, label);
+      case "upbolt":
+        return extractUpbolt(url, referer, label);
+      case "vkspeed":
+        return extractVkspeed(url, referer, label);
+      case "streampoi":
+        return extractStreampoi(url, referer, label);
+      case "vidara":
+        return extractVidara(url, referer, label);
+      case "mp4upload":
+        return extractMp4Upload(url, label);
+      case "yourupload":
+        return extractYourUpload(url, label);
+      case "gofile":
+        return extractGofile(url, label);
+      default:
+        return extractGeneric(url, referer, label);
+    }
   }
   function pickEpisodeServer(groups, requestedServer, defaultName = "default") {
     let valid = groups.filter((g) => g && g.videoSources.length > 0), target = (requestedServer || "default").toLowerCase(), mergedByServer = {}, order = [];
@@ -912,18 +1012,20 @@ var __ext = (() => {
         videoSources: [...g.videoSources]
       }, order.push(key));
     }
-    if (target !== "default" && mergedByServer[target]) {
-      let chosen = mergedByServer[target];
-      return {
-        server: requestedServer,
-        headers: chosen.headers,
-        videoSources: deduplicateVideoSources(chosen.videoSources)
-      };
+    if (target !== "default") {
+      let chosen = mergedByServer[target] || (target === "doodstream" ? mergedByServer.playmogo : void 0) || (target === "playmogo" ? mergedByServer.doodstream : void 0);
+      if (chosen)
+        return {
+          server: requestedServer,
+          headers: chosen.headers,
+          videoSources: deduplicateVideoSources(chosen.videoSources)
+        };
+      throw new Error(`Server "${requestedServer}" not available for this episode.`);
     }
     if (order.length > 0) {
       let chosen = mergedByServer[order[0]];
       return {
-        server: target === "default" ? defaultName : requestedServer,
+        server: defaultName,
         headers: chosen.headers,
         videoSources: deduplicateVideoSources(chosen.videoSources)
       };
@@ -944,7 +1046,7 @@ var __ext = (() => {
     }
     getSettings() {
       return {
-        episodeServers: ["default", "playmogo", "streampoi", "vidara", "direct"],
+        episodeServers: ["playmogo", "streampoi", "vidara", "direct"],
         supportsDub: !1
       };
     }
@@ -1013,29 +1115,39 @@ var __ext = (() => {
       return normalizeEpisodes(raw);
     }
     async findEpisodeServer(episode, _server) {
-      let base = this.baseUrl(), epUrl = fixUrl(episode.url || episode.id, base), res = await fetch(epUrl, { headers: this.headers() });
+      let base = this.baseUrl(), epUrl = fixUrl(episode.url || episode.id, base), res = await cachedFetchText(epUrl, this.headers());
       if (!res.ok) throw new Error(`Nekopoi failed to load episode (${res.status})`);
-      let html = await res.text(), $ = LoadDoc(html), embeds = [], seen = /* @__PURE__ */ new Set();
+      let $ = LoadDoc(res.text);
+      if (_server === "direct") {
+        let directSources = [];
+        if ($("video source[src]").each((_, source) => {
+          let src = (source.attr("src") || "").trim();
+          src.startsWith("http") && directSources.push({
+            url: src,
+            type: src.includes(".m3u8") ? "m3u8" : "mp4",
+            quality: "auto",
+            subtitles: []
+          });
+        }), directSources.length === 0)
+          throw new Error('Server "direct" not available on this episode.');
+        return {
+          server: "direct",
+          headers: { Referer: `${base}/`, "User-Agent": MOBILE_UA },
+          videoSources: directSources
+        };
+      }
+      let embeds = [], seen = /* @__PURE__ */ new Set();
       $("div.nk-player-frame iframe, div.player-embed iframe, div.tab-content iframe, iframe[src]").each(
         (_, iframe) => {
           let src = (iframe.attr("src") || "").trim();
-          !src.startsWith("http") || src.includes("discord.com") || seen.has(src) || (seen.add(src), embeds.push(src));
+          !src.startsWith("http") || src.includes("discord.com") || seen.has(src) || (seen.add(src), embeds.push({ url: src }));
         }
       );
-      let groups = (await Promise.all(embeds.map((src) => resolveEmbedUrl(src, epUrl)))).filter((g) => g !== null), directSources = [];
-      return $("video source[src]").each((_, source) => {
-        let src = (source.attr("src") || "").trim();
-        src.startsWith("http") && directSources.push({
-          url: src,
-          type: src.includes(".m3u8") ? "m3u8" : "mp4",
-          quality: "auto",
-          subtitles: []
-        });
-      }), directSources.length > 0 && groups.push({
-        server: "direct",
-        headers: { Referer: `${base}/`, "User-Agent": MOBILE_UA },
-        videoSources: directSources
-      }), pickEpisodeServer(groups, _server, "default");
+      let filtered = filterCandidatesForServer(embeds, _server);
+      if (filtered.length === 0)
+        throw new Error(`Server "${_server}" not available on this episode.`);
+      let groups = (await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl)))).filter((g) => g !== null);
+      return pickEpisodeServer(groups, _server, "playmogo");
     }
   };
   return __toCommonJS(provider_exports);

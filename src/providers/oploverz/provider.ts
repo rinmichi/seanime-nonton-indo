@@ -3,13 +3,19 @@
 
 import {
     BROWSER_UA,
+    cachedFetchText,
     decodeBase64,
     fixUrl,
     getBaseUrl,
     getSearchQueries,
     normalizeEpisodes,
 } from "../../shared/utils"
-import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
+import {
+    ExtractedGroup,
+    filterCandidatesForServer,
+    pickEpisodeServer,
+    resolveEmbedUrl,
+} from "../../shared/extractors"
 
 const DEFAULT_URL = "https://oploverz.ch"
 const MAX_EPISODE_PAGES = 60
@@ -28,7 +34,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "blogger", "upbolt", "vkspeed", "cepat", "gofile"],
+            episodeServers: ["blogger", "upbolt", "vkspeed", "cepat", "gofile"],
             supportsDub: false,
         }
     }
@@ -151,19 +157,18 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
-        const res = await fetch(epUrl, { headers: this.headers(base) })
+        const res = await cachedFetchText(epUrl, this.headers(base))
         if (!res.ok) throw new Error(`Oploverz failed to load episode (${res.status})`)
-        const html = await res.text()
-        const $ = LoadDoc(html)
+        const $ = LoadDoc(res.text)
 
-        const embeds: string[] = []
+        const embeds: { url: string }[] = []
         const seen = new Set<string>()
         const addEmbed = (rawUrl: string | undefined | null) => {
             if (!rawUrl) return
             const u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim()
             if (!u.startsWith("http") || seen.has(u)) return
             seen.add(u)
-            embeds.push(u)
+            embeds.push({ url: u })
         }
 
         const extractIframeSrc = (decodedHtml: string) =>
@@ -193,10 +198,15 @@ export class Provider implements AnimeProvider {
             addEmbed(a.attr("href"))
         })
 
+        const filtered = filterCandidatesForServer(embeds, _server)
+        if (filtered.length === 0) {
+            throw new Error(`Server "${_server}" not available on this episode.`)
+        }
+
         const groups = (
-            await Promise.all(embeds.map((u) => resolveEmbedUrl(u, epUrl)))
+            await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl)))
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        return pickEpisodeServer(groups, _server, "blogger")
     }
 }

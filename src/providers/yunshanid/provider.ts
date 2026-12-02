@@ -3,6 +3,7 @@
 
 import {
     BROWSER_UA,
+    cachedFetchText,
     decodeAstro,
     fixUrl,
     getBaseUrl,
@@ -10,7 +11,12 @@ import {
     normalizeEpisodes,
     unescapeHtml,
 } from "../../shared/utils"
-import { ExtractedGroup, pickEpisodeServer, resolveEmbedUrl } from "../../shared/extractors"
+import {
+    ExtractedGroup,
+    filterCandidatesForServer,
+    pickEpisodeServer,
+    resolveEmbedUrl,
+} from "../../shared/extractors"
 
 const DEFAULT_URL = "https://yunshanid.site"
 
@@ -29,7 +35,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["default", "dailymotion", "okru", "rubyvid", "gdrive", "dtube"],
+            episodeServers: ["rubyvid", "okru", "dailymotion", "dtube", "gdrive"],
             supportsDub: false,
         }
     }
@@ -127,10 +133,9 @@ export class Provider implements AnimeProvider {
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url, base)
-        const res = await fetch(epUrl, { headers: this.headers(base) })
+        const res = await cachedFetchText(epUrl, this.headers(base))
         if (!res.ok) throw new Error(`YunshanID failed to load episode (${res.status})`)
-        const html = await res.text()
-        const $ = LoadDoc(html)
+        const $ = LoadDoc(res.text)
 
         const servers: { label: string; url: string }[] = []
         const watchClient = this.islands($, "WatchClient")[0]
@@ -157,12 +162,17 @@ export class Provider implements AnimeProvider {
             return true
         })
 
+        const filtered = filterCandidatesForServer(uniqueServers, _server)
+        if (filtered.length === 0) {
+            throw new Error(`Server "${_server}" not available on this episode.`)
+        }
+
         const groups = (
             await Promise.all(
-                uniqueServers.map((s) => resolveEmbedUrl(s.url, `${base}/`, { label: s.label })),
+                filtered.map((s) => resolveEmbedUrl(s.url, `${base}/`, { label: s.label })),
             )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "default")
+        return pickEpisodeServer(groups, _server, "rubyvid")
     }
 }

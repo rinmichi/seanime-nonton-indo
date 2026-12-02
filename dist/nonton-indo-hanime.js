@@ -45,18 +45,16 @@ var __ext = (() => {
     return m ? parseInt(m[1], 10) : quality.toLowerCase().includes("auto") ? 9999 : 0;
   }
   function getSearchQueries(opts) {
-    var _a, _b, _c;
+    var _a, _b;
     let candidates = [], push = (q) => {
       if (!q) return;
       let trimmed = q.trim();
       trimmed && !candidates.some((c) => c.toLowerCase() === trimmed.toLowerCase()) && candidates.push(trimmed);
     };
-    push(opts.query), (_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle);
-    let baseList = [...candidates];
-    for (let c of baseList) {
-      let noColon = (_c = c.split(":")[0]) == null ? void 0 : _c.trim();
-      noColon && noColon.length >= 3 && push(noColon);
-      let cleaned = c.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    push(opts.query), opts.query || ((_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle));
+    let base = candidates[0];
+    if (base) {
+      let cleaned = base.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
       cleaned && cleaned.length >= 3 && push(cleaned);
     }
     return candidates;

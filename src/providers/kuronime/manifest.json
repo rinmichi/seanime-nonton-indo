@@ -3,7 +3,7 @@
   "name": "Kuronime",
   "description": "Kuronime (kuronime.sbs) Indonesian subtitle anime provider ported from nonton-indo.",
   "manifestURI": "",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",
