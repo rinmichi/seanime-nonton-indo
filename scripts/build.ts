@@ -115,7 +115,15 @@ for (const dir of providerDirs) {
 
     const defaultBaseUrl: string = manifest.userConfig?.fields?.find((f: any) => f.name === "baseUrl")?.default || ""
     const domain = defaultBaseUrl.match(/^https?:\/\/([^/?#]+)/i)?.[1] || ""
-    const icon = manifest.icon || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : undefined)
+    const localIconPath = path.join(ROOT, "icons", `${id}.png`)
+    const hostedIcon =
+        githubRepo && fs.existsSync(localIconPath)
+            ? `https://raw.githubusercontent.com/${githubRepo}/${branch}/icons/${id}.png`
+            : undefined
+    const icon =
+        manifest.icon ||
+        hostedIcon ||
+        (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : undefined)
     const manifestURI = manifestBaseUrl ? `${manifestBaseUrl}/${id}.json` : manifest.manifestURI || ""
     const website = githubRepo ? `https://github.com/${githubRepo}` : manifest.website
 
