@@ -1008,7 +1008,7 @@ export async function extractGeneric(url: string, referer: string, label = ""): 
             }
         }
 
-        const res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA } })
+        const res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA }, timeout: 8 })
         if (!res.ok) return null
         const html = await res.text()
         const unpacked = unpackPacker(html)
@@ -1069,7 +1069,7 @@ export function classifyEmbedServer(rawUrl: string): string {
     }
     if (lower.includes("rumble.com")) return "rumble"
     if (lower.includes("playmogo.com")) return "playmogo"
-    if (lower.includes("dood") || lower.includes("ds2play")) return "doodstream"
+    if (lower.includes("dood") || lower.includes("ds2play") || lower.includes("dsvplay")) return "doodstream"
     if (lower.includes("rubyvid") || lower.includes("streamruby")) return "rubyvid"
     if (lower.includes("drive.google.com")) return "gdrive"
     if (lower.includes("d.tube")) return "dtube"

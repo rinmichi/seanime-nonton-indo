@@ -44,16 +44,39 @@ var __ext = (() => {
     let m = quality.match(/(\d{3,4})p/i);
     return m ? parseInt(m[1], 10) : quality.toLowerCase().includes("auto") ? 9999 : 0;
   }
+  function toOrdinal(n) {
+    let mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    switch (n % 10) {
+      case 1:
+        return `${n}st`;
+      case 2:
+        return `${n}nd`;
+      case 3:
+        return `${n}rd`;
+      default:
+        return `${n}th`;
+    }
+  }
   function getSearchQueries(opts) {
     var _a, _b;
     let candidates = [], push = (q) => {
       if (!q) return;
-      let trimmed = q.trim();
+      let trimmed = q.replace(/\s+/g, " ").trim();
       trimmed && !candidates.some((c) => c.toLowerCase() === trimmed.toLowerCase()) && candidates.push(trimmed);
     };
     push(opts.query), opts.query || ((_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle));
     let base = candidates[0];
     if (base) {
+      let ordMatch = base.match(/\b(\d+)(?:st|nd|rd|th)\s+season\b/i);
+      ordMatch && push(base.replace(/\b(\d+)(?:st|nd|rd|th)\s+season\b/i, `Season ${ordMatch[1]}`));
+      let seasonMatch = base.match(/\bseason\s+(\d+)\b/i);
+      if (seasonMatch) {
+        let n = parseInt(seasonMatch[1], 10);
+        isNaN(n) || push(base.replace(/\bseason\s+\d+\b/i, `${toOrdinal(n)} Season`));
+      }
+      let stripped = base.replace(/\b(?:\d+(?:st|nd|rd|th)\s+season|season\s+\d+|part\s+\d+|cour\s+\d+|final\s+season|the\s+final\s+season)\b/gi, "").replace(/\b(?:S\d+|II|III|IV|V)\s*$/i, "").replace(/[:\-–—]+\s*$/, "").replace(/\s+/g, " ").trim();
+      stripped && stripped.length >= 3 && push(stripped);
       let cleaned = base.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
       cleaned && cleaned.length >= 3 && push(cleaned);
     }

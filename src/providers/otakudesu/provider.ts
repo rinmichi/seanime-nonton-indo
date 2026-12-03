@@ -132,15 +132,27 @@ export class Provider implements AnimeProvider {
 
         const tasks: { href: string; qualityText: string; serverName: string }[] = []
 
+        const SKIP_HOSTS = ["mega.nz", "acefile", "racaty", "mediafire", "zippyshare", "terabox", "1fichier"]
+        const SKIP_LABELS = ["mega", "acefile", "odfiles", "racaty", "mediafire", "terabox"]
+
         $("div.download li").each((_, li) => {
             const qualityText = li.find("strong").first().text().trim()
             li.find("a[href]").each((__, a) => {
                 const href = a.attr("href")
                 if (!href) return
+                const serverName = a.text().trim() || "Download"
+                const lowerName = serverName.toLowerCase()
+                const lowerHref = href.toLowerCase()
+                if (
+                    SKIP_LABELS.some((k) => lowerName.includes(k)) ||
+                    SKIP_HOSTS.some((h) => lowerHref.includes(h))
+                ) {
+                    return
+                }
                 tasks.push({
                     href,
                     qualityText,
-                    serverName: a.text().trim() || "Download",
+                    serverName,
                 })
             })
         })

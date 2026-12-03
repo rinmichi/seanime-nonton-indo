@@ -3,7 +3,7 @@
   "name": "Anichin",
   "description": "Anichin (anichin.moe) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
   "manifestURI": "",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

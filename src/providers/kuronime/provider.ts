@@ -4,6 +4,8 @@
 import {
     BROWSER_UA,
     cachedFetchText,
+    decodeBase64,
+    decryptCryptoJsAesJson,
     fixUrl,
     getBaseUrl,
     getSearchQueries,
@@ -17,6 +19,8 @@ import {
 } from "../../shared/extractors"
 
 const DEFAULT_URL = "https://kuronime.sbs"
+const ANIMEKU_API = "https://animeku.org/api/v9/sources"
+const MIRROR_PASSPHRASE = "3&!Z0M,VIZ;dZW=="
 
 export class Provider implements AnimeProvider {
     private baseUrl(): string {
@@ -32,7 +36,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["krakenfiles", "pixeldrain", "mirror"],
+            episodeServers: ["pixeldrain", "vidhide", "mp4upload", "doodstream", "krakenfiles", "gofile"],
             supportsDub: false,
         }
     }
@@ -115,6 +119,84 @@ export class Provider implements AnimeProvider {
         return normalizeEpisodes(raw)
     }
 
+    private async fetchDecryptedMirrors(
+        epUrl: string,
+        html: string,
+        base: string,
+    ): Promise<{ url: string; label: string; qualityHint: string }[]> {
+        const cacheKey = `kuronime_mirrors:${epUrl}`
+        try {
+            const cached = $store.get<{
+                ts: number
+                items: { url: string; label: string; qualityHint: string }[]
+            }>(cacheKey)
+            if (cached && Date.now() - cached.ts < 120000) {
+                return cached.items
+            }
+        } catch {}
+
+        const items: { url: string; label: string; qualityHint: string }[] = []
+        const seen = new Set<string>()
+        const pushItem = (rawUrl: unknown, qualityHint: string, label: string) => {
+            if (typeof rawUrl !== "string") return
+            const u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim()
+            if (!u.startsWith("http") || seen.has(u)) return
+            seen.add(u)
+            items.push({ url: u, label, qualityHint })
+        }
+
+        const encryptedId = html.match(/_0xa100d42aa\s*=\s*["']([^"']+)["']/)?.[1]
+        if (encryptedId) {
+            try {
+                const apiRes = await fetch(ANIMEKU_API, {
+                    method: "POST",
+                    headers: {
+                        "User-Agent": BROWSER_UA,
+                        "Content-Type": "application/json",
+                        Referer: `${base}/`,
+                        Origin: base,
+                    },
+                    body: JSON.stringify({ id: encryptedId }),
+                    timeout: 12,
+                })
+                if (apiRes.ok) {
+                    const data = await apiRes.json()
+                    if (data?.mirror && typeof data.mirror === "string") {
+                        const decodedJson = decodeBase64(data.mirror)
+                        const payload = JSON.parse(decodedJson)
+                        if (payload?.ct && payload?.iv && payload?.s) {
+                            const decryptedText = decryptCryptoJsAesJson(
+                                payload.ct,
+                                MIRROR_PASSPHRASE,
+                                payload.iv,
+                                payload.s,
+                            )
+                            const mirrorObj = JSON.parse(decryptedText)
+                            for (const kind of ["embed", "download"]) {
+                                const groups = mirrorObj?.[kind]
+                                if (!groups || typeof groups !== "object") continue
+                                for (const resKey of Object.keys(groups)) {
+                                    const servers = groups[resKey]
+                                    if (!servers || typeof servers !== "object") continue
+                                    for (const srvName of Object.keys(servers)) {
+                                        pushItem(servers[srvName], resKey, `${srvName} ${resKey}`)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch {}
+        }
+
+        if (items.length > 0) {
+            try {
+                $store.set(cacheKey, { ts: Date.now(), items })
+            } catch {}
+        }
+        return items
+    }
+
     async findEpisodeServer(episode: EpisodeDetails, _server: string): Promise<EpisodeServer> {
         const base = this.baseUrl()
         const epUrl = fixUrl(episode.url || episode.id, base)
@@ -122,20 +204,17 @@ export class Provider implements AnimeProvider {
         if (!res.ok) throw new Error(`Kuronime failed to load episode (${res.status})`)
         const $ = LoadDoc(res.text)
 
-        const candidates: { url: string; label: string }[] = []
-        const seen = new Set<string>()
+        const candidates = await this.fetchDecryptedMirrors(epUrl, res.text, base)
+        const seen = new Set(candidates.map((c) => c.url))
         const add = (rawUrl: string | undefined, label: string) => {
             if (!rawUrl) return
             const u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim()
             if (!u.startsWith("http") || seen.has(u)) return
             seen.add(u)
-            candidates.push({ url: u, label })
+            candidates.push({ url: u, label, qualityHint: "" })
         }
 
-        add($('meta[property="og:video:url"]').first().attr("content"), "Video")
         add($("iframe#iframedc").first().attr("data-src"), "Embed")
-        $("iframe[src]").each((_, iframe) => add(iframe.attr("src"), "Player"))
-
         $("a[href]").each((_, a) => {
             const href = a.attr("href") || ""
             if (href.includes("krakenfiles.com") || href.includes("pixeldrain.com")) {
@@ -149,9 +228,13 @@ export class Provider implements AnimeProvider {
         }
 
         const groups = (
-            await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl, { label: c.label })))
+            await Promise.all(
+                filtered.map((c) =>
+                    resolveEmbedUrl(c.url, epUrl, { label: c.label, qualityHint: c.qualityHint }),
+                ),
+            )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "krakenfiles")
+        return pickEpisodeServer(groups, _server, "pixeldrain")
     }
 }

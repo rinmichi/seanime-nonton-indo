@@ -51,6 +51,39 @@ var __ext = (() => {
       parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`);
     return parts.join("&");
   }
+  var B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function decodeBase64(input) {
+    var _a, _b;
+    let clean = input.trim().replace(/[\r\n\s]+/g, "");
+    if (!clean) return "";
+    try {
+      if (typeof Buffer != "undefined" && typeof Buffer.from == "function")
+        return Buffer.from(clean, "base64").toString("utf8");
+    } catch (e) {
+    }
+    try {
+      if (typeof CryptoJS != "undefined" && ((_a = CryptoJS.enc) != null && _a.Base64) && ((_b = CryptoJS.enc) != null && _b.Utf8)) {
+        let parsed = CryptoJS.enc.Base64.parse(clean);
+        return CryptoJS.enc.Utf8.stringify(parsed);
+      }
+    } catch (e) {
+    }
+    let bytes = [], buffer = 0, bits = 0;
+    for (let i = 0; i < clean.length; i++) {
+      let ch = clean[i];
+      if (ch === "=") break;
+      let idx = B64_CHARS.indexOf(ch);
+      idx !== -1 && (buffer = buffer << 6 | idx, bits += 6, bits >= 8 && (bits -= 8, bytes.push(buffer >> bits & 255)));
+    }
+    let out = "";
+    for (let i = 0; i < bytes.length; i++)
+      out += String.fromCharCode(bytes[i]);
+    try {
+      return decodeURIComponent(escape(out));
+    } catch (e) {
+      return out;
+    }
+  }
   function unescapeHtml(str) {
     return str.replace(/&quot;/g, '"').replace(/&apos;|&#0?39;|&#x27;/gi, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10))).replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
   }
@@ -100,20 +133,208 @@ var __ext = (() => {
     let m = quality.match(/(\d{3,4})p/i);
     return m ? parseInt(m[1], 10) : quality.toLowerCase().includes("auto") ? 9999 : 0;
   }
+  function toOrdinal(n) {
+    let mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    switch (n % 10) {
+      case 1:
+        return `${n}st`;
+      case 2:
+        return `${n}nd`;
+      case 3:
+        return `${n}rd`;
+      default:
+        return `${n}th`;
+    }
+  }
   function getSearchQueries(opts) {
     var _a, _b;
     let candidates = [], push = (q) => {
       if (!q) return;
-      let trimmed = q.trim();
+      let trimmed = q.replace(/\s+/g, " ").trim();
       trimmed && !candidates.some((c) => c.toLowerCase() === trimmed.toLowerCase()) && candidates.push(trimmed);
     };
     push(opts.query), opts.query || ((_a = opts.media) != null && _a.romajiTitle && push(opts.media.romajiTitle), (_b = opts.media) != null && _b.englishTitle && push(opts.media.englishTitle));
     let base = candidates[0];
     if (base) {
+      let ordMatch = base.match(/\b(\d+)(?:st|nd|rd|th)\s+season\b/i);
+      ordMatch && push(base.replace(/\b(\d+)(?:st|nd|rd|th)\s+season\b/i, `Season ${ordMatch[1]}`));
+      let seasonMatch = base.match(/\bseason\s+(\d+)\b/i);
+      if (seasonMatch) {
+        let n = parseInt(seasonMatch[1], 10);
+        isNaN(n) || push(base.replace(/\bseason\s+\d+\b/i, `${toOrdinal(n)} Season`));
+      }
+      let stripped = base.replace(/\b(?:\d+(?:st|nd|rd|th)\s+season|season\s+\d+|part\s+\d+|cour\s+\d+|final\s+season|the\s+final\s+season)\b/gi, "").replace(/\b(?:S\d+|II|III|IV|V)\s*$/i, "").replace(/[:\-–—]+\s*$/, "").replace(/\s+/g, " ").trim();
+      stripped && stripped.length >= 3 && push(stripped);
       let cleaned = base.replace(/[^a-zA-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
       cleaned && cleaned.length >= 3 && push(cleaned);
     }
     return candidates;
+  }
+  function md5Bytes(input) {
+    let k = [
+      3614090360,
+      3905402710,
+      606105819,
+      3250441966,
+      4118548399,
+      1200080426,
+      2821735955,
+      4249261313,
+      1770035416,
+      2336552879,
+      4294925233,
+      2304563134,
+      1804603682,
+      4254626195,
+      2792965006,
+      1236535329,
+      4129170786,
+      3225465664,
+      643717713,
+      3921069994,
+      3593408605,
+      38016083,
+      3634488961,
+      3889429448,
+      568446438,
+      3275163606,
+      4107603335,
+      1163531501,
+      2850285829,
+      4243563512,
+      1735328473,
+      2368359562,
+      4294588738,
+      2272392833,
+      1839030562,
+      4259657740,
+      2763975236,
+      1272893353,
+      4139469664,
+      3200236656,
+      681279174,
+      3936430074,
+      3572445317,
+      76029189,
+      3654602809,
+      3873151461,
+      530742520,
+      3299628645,
+      4096336452,
+      1126891415,
+      2878612391,
+      4237533241,
+      1700485571,
+      2399980690,
+      4293915773,
+      2240044497,
+      1873313359,
+      4264355552,
+      2734768916,
+      1309151649,
+      4149444226,
+      3174756917,
+      718787259,
+      3951481745
+    ], s = [
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21
+    ], msg = input.slice(), bitLen = msg.length * 8;
+    for (msg.push(128); msg.length % 64 !== 56; ) msg.push(0);
+    for (let i = 0; i < 4; i++) msg.push(bitLen >>> i * 8 & 255);
+    for (let i = 0; i < 4; i++) msg.push(Math.floor(bitLen / 4294967296) >>> i * 8 & 255);
+    let a0 = 1732584193, b0 = 4023233417, c0 = 2562383102, d0 = 271733878;
+    for (let offset = 0; offset < msg.length; offset += 64) {
+      let M = [];
+      for (let j = 0; j < 16; j++) {
+        let p = offset + j * 4;
+        M[j] = msg[p] | msg[p + 1] << 8 | msg[p + 2] << 16 | msg[p + 3] << 24;
+      }
+      let A = a0, B = b0, C = c0, D = d0;
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        i < 16 ? (F = B & C | ~B & D, g = i) : i < 32 ? (F = D & B | ~D & C, g = (5 * i + 1) % 16) : i < 48 ? (F = B ^ C ^ D, g = (3 * i + 5) % 16) : (F = C ^ (B | ~D), g = 7 * i % 16), F = F + A + k[i] + M[g] | 0, A = D, D = C, C = B, B = B + (F << s[i] | F >>> 32 - s[i]) | 0;
+      }
+      a0 = a0 + A | 0, b0 = b0 + B | 0, c0 = c0 + C | 0, d0 = d0 + D | 0;
+    }
+    let out = [];
+    for (let word of [a0, b0, c0, d0])
+      out.push(word & 255, word >>> 8 & 255, word >>> 16 & 255, word >>> 24 & 255);
+    return out;
+  }
+  function decryptCryptoJsAesJson(ctBase64, passphrase, ivHex, saltHex) {
+    let passBytes = [];
+    for (let i = 0; i < passphrase.length; i++) passBytes.push(passphrase.charCodeAt(i) & 255);
+    let saltBytes = [];
+    for (let i = 0; i < saltHex.length; i += 2) saltBytes.push(parseInt(saltHex.slice(i, i + 2), 16));
+    let d1 = md5Bytes(passBytes.concat(saltBytes)), d2 = md5Bytes(d1.concat(passBytes, saltBytes)), keyBytes = d1.concat(d2), keyHex = "";
+    for (let i = 0; i < keyBytes.length; i++)
+      keyHex += (keyBytes[i] < 16 ? "0" : "") + keyBytes[i].toString(16);
+    let key = CryptoJS.enc.Hex.parse(keyHex), iv = CryptoJS.enc.Hex.parse(ivHex);
+    return CryptoJS.AES.decrypt(ctBase64, key, { iv }).toString(CryptoJS.enc.Utf8);
   }
   async function cachedFetchText(url, headers, ttlMs = 12e4, timeout = 12) {
     let cacheKey = `http_cache:${url}`;
@@ -888,7 +1109,7 @@ var __ext = (() => {
           headers: { Referer: referer, "User-Agent": BROWSER_UA },
           videoSources: [{ url, type: "mp4", quality: label || parseQualityLabel(url), subtitles: [] }]
         };
-      let res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA } });
+      let res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA }, timeout: 8 });
       if (!res.ok) return null;
       let html = await res.text(), unpacked = unpackPacker(html), texts = unpacked ? [unpacked, html] : [html], origin = originOf(url), headers = { Referer: origin ? `${origin}/` : referer, "User-Agent": BROWSER_UA }, sources = [];
       for (let text of texts) {
@@ -921,7 +1142,7 @@ var __ext = (() => {
       return "vidhide";
     if (lower.includes("rumble.com")) return "rumble";
     if (lower.includes("playmogo.com")) return "playmogo";
-    if (lower.includes("dood") || lower.includes("ds2play")) return "doodstream";
+    if (lower.includes("dood") || lower.includes("ds2play") || lower.includes("dsvplay")) return "doodstream";
     if (lower.includes("rubyvid") || lower.includes("streamruby")) return "rubyvid";
     if (lower.includes("drive.google.com")) return "gdrive";
     if (lower.includes("d.tube")) return "dtube";
@@ -1034,7 +1255,7 @@ var __ext = (() => {
   }
 
   // src/providers/kuronime/provider.ts
-  var DEFAULT_URL = "https://kuronime.sbs", Provider = class {
+  var DEFAULT_URL = "https://kuronime.sbs", ANIMEKU_API = "https://animeku.org/api/v9/sources", MIRROR_PASSPHRASE = "3&!Z0M,VIZ;dZW==", Provider = class {
     baseUrl() {
       return getBaseUrl(DEFAULT_URL);
     }
@@ -1046,7 +1267,7 @@ var __ext = (() => {
     }
     getSettings() {
       return {
-        episodeServers: ["krakenfiles", "pixeldrain", "mirror"],
+        episodeServers: ["pixeldrain", "vidhide", "mp4upload", "doodstream", "krakenfiles", "gofile"],
         supportsDub: !1
       };
     }
@@ -1092,23 +1313,87 @@ var __ext = (() => {
         });
       }), normalizeEpisodes(raw);
     }
+    async fetchDecryptedMirrors(epUrl, html, base) {
+      var _a;
+      let cacheKey = `kuronime_mirrors:${epUrl}`;
+      try {
+        let cached = $store.get(cacheKey);
+        if (cached && Date.now() - cached.ts < 12e4)
+          return cached.items;
+      } catch (e) {
+      }
+      let items = [], seen = /* @__PURE__ */ new Set(), pushItem = (rawUrl, qualityHint, label) => {
+        if (typeof rawUrl != "string") return;
+        let u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim();
+        !u.startsWith("http") || seen.has(u) || (seen.add(u), items.push({ url: u, label, qualityHint }));
+      }, encryptedId = (_a = html.match(/_0xa100d42aa\s*=\s*["']([^"']+)["']/)) == null ? void 0 : _a[1];
+      if (encryptedId)
+        try {
+          let apiRes = await fetch(ANIMEKU_API, {
+            method: "POST",
+            headers: {
+              "User-Agent": BROWSER_UA,
+              "Content-Type": "application/json",
+              Referer: `${base}/`,
+              Origin: base
+            },
+            body: JSON.stringify({ id: encryptedId }),
+            timeout: 12
+          });
+          if (apiRes.ok) {
+            let data = await apiRes.json();
+            if (data != null && data.mirror && typeof data.mirror == "string") {
+              let decodedJson = decodeBase64(data.mirror), payload = JSON.parse(decodedJson);
+              if (payload != null && payload.ct && (payload != null && payload.iv) && (payload != null && payload.s)) {
+                let decryptedText = decryptCryptoJsAesJson(
+                  payload.ct,
+                  MIRROR_PASSPHRASE,
+                  payload.iv,
+                  payload.s
+                ), mirrorObj = JSON.parse(decryptedText);
+                for (let kind of ["embed", "download"]) {
+                  let groups = mirrorObj == null ? void 0 : mirrorObj[kind];
+                  if (!(!groups || typeof groups != "object"))
+                    for (let resKey of Object.keys(groups)) {
+                      let servers = groups[resKey];
+                      if (!(!servers || typeof servers != "object"))
+                        for (let srvName of Object.keys(servers))
+                          pushItem(servers[srvName], resKey, `${srvName} ${resKey}`);
+                    }
+                }
+              }
+            }
+          }
+        } catch (e) {
+        }
+      if (items.length > 0)
+        try {
+          $store.set(cacheKey, { ts: Date.now(), items });
+        } catch (e) {
+        }
+      return items;
+    }
     async findEpisodeServer(episode, _server) {
       let base = this.baseUrl(), epUrl = fixUrl(episode.url || episode.id, base), res = await cachedFetchText(epUrl, this.headers(base));
       if (!res.ok) throw new Error(`Kuronime failed to load episode (${res.status})`);
-      let $ = LoadDoc(res.text), candidates = [], seen = /* @__PURE__ */ new Set(), add = (rawUrl, label) => {
+      let $ = LoadDoc(res.text), candidates = await this.fetchDecryptedMirrors(epUrl, res.text, base), seen = new Set(candidates.map((c) => c.url)), add = (rawUrl, label) => {
         if (!rawUrl) return;
         let u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim();
-        !u.startsWith("http") || seen.has(u) || (seen.add(u), candidates.push({ url: u, label }));
+        !u.startsWith("http") || seen.has(u) || (seen.add(u), candidates.push({ url: u, label, qualityHint: "" }));
       };
-      add($('meta[property="og:video:url"]').first().attr("content"), "Video"), add($("iframe#iframedc").first().attr("data-src"), "Embed"), $("iframe[src]").each((_, iframe) => add(iframe.attr("src"), "Player")), $("a[href]").each((_, a) => {
+      add($("iframe#iframedc").first().attr("data-src"), "Embed"), $("a[href]").each((_, a) => {
         let href = a.attr("href") || "";
         (href.includes("krakenfiles.com") || href.includes("pixeldrain.com")) && add(href, "Download");
       });
       let filtered = filterCandidatesForServer(candidates, _server);
       if (filtered.length === 0)
         throw new Error(`Server "${_server}" not available on this episode.`);
-      let groups = (await Promise.all(filtered.map((c) => resolveEmbedUrl(c.url, epUrl, { label: c.label })))).filter((g) => g !== null);
-      return pickEpisodeServer(groups, _server, "krakenfiles");
+      let groups = (await Promise.all(
+        filtered.map(
+          (c) => resolveEmbedUrl(c.url, epUrl, { label: c.label, qualityHint: c.qualityHint })
+        )
+      )).filter((g) => g !== null);
+      return pickEpisodeServer(groups, _server, "pixeldrain");
     }
   };
   return __toCommonJS(provider_exports);
