@@ -1,9 +1,9 @@
 {
   "id": "nonton-indo-kuramanime",
   "name": "Kuramanime",
-  "description": "Kuramanime (v20.kuramanime.ing) Indonesian subtitle anime provider ported from nonton-indo.",
+  "description": "Kuramanime Indonesian subtitle anime provider.",
   "manifestURI": "",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

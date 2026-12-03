@@ -1,9 +1,9 @@
 {
   "id": "nonton-indo-nekopoi",
   "name": "Nekopoi",
-  "description": "Nekopoi (nekopoi.care) Indonesian subtitle NSFW anime provider ported from nonton-indo.",
+  "description": "Nekopoi Indonesian subtitle NSFW anime provider.",
   "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nekopoi.json",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

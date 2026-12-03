@@ -1,9 +1,9 @@
 {
   "id": "nonton-indo-sokuja",
   "name": "Sokuja",
-  "description": "Sokuja (x6.sokuja.uk) Indonesian subtitle anime provider ported from nonton-indo.",
+  "description": "Sokuja Indonesian subtitle anime provider.",
   "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

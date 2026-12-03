@@ -1,9 +1,9 @@
 {
   "id": "nonton-indo-hanime",
   "name": "Hanime",
-  "description": "Hanime (hanime.tv) NSFW anime streaming provider ported from nonton-indo (uses catalog API + ChromeDP stream capture).",
+  "description": "Hanime NSFW anime streaming provider (uses ChromeDP for stream capture).",
   "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-hanime.json",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

@@ -1,9 +1,9 @@
 {
   "id": "nonton-indo-animeindo",
   "name": "AnimeIndo",
-  "description": "AnimeIndo (anime-indo.lol) Indonesian subtitle anime provider ported from nonton-indo.",
+  "description": "AnimeIndo Indonesian subtitle anime provider.",
   "manifestURI": "",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",
