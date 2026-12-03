@@ -992,6 +992,62 @@ export async function extractVidara(url: string, referer: string, label = ""): P
     return null
 }
 
+export async function extractWibufile(url: string, referer: string, label = ""): Promise<ExtractedGroup | null> {
+    try {
+        const res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA }, timeout: 10 })
+        if (!res.ok) return null
+        const html = await res.text()
+
+        const headers = { Referer: "https://wibufile.com/", "User-Agent": BROWSER_UA }
+        const sources: VideoSource[] = []
+
+        const apiMatch = html.match(/https?:\/\/api\.wibufile\.com\/[^"'\s<>]+/i)
+        if (apiMatch) {
+            try {
+                const apiRes = await fetch(apiMatch[0], { headers, timeout: 10 })
+                if (apiRes.ok) {
+                    const data = await apiRes.json()
+                    const list: any[] = Array.isArray(data?.sources) ? data.sources : []
+                    for (const item of list) {
+                        const file = String(item?.file || item?.src || "").trim()
+                        if (!file.startsWith("http")) continue
+                        const q = parseQualityLabel(item?.label || label || file)
+                        sources.push({
+                            url: file,
+                            type: detectSourceType(file) === "m3u8" ? "m3u8" : "mp4",
+                            quality: label ? `${label} - ${q}` : q,
+                            subtitles: [],
+                        })
+                    }
+                }
+            } catch {}
+        }
+
+        if (sources.length === 0) {
+            const unpacked = unpackPacker(html) || html
+            const m3u8 = unpacked.match(/https?:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/i)?.[0]
+            if (m3u8) {
+                sources.push(...(await expandM3u8(m3u8, headers, label)))
+            }
+            const mp4 = unpacked.match(/https?:\/\/[^\s"'<>\\]+\.mp4[^\s"'<>\\]*/i)?.[0]
+            if (mp4) {
+                sources.push({
+                    url: mp4,
+                    type: "mp4",
+                    quality: label ? `${label} - ${parseQualityLabel(mp4)}` : parseQualityLabel(mp4),
+                    subtitles: [],
+                })
+            }
+        }
+
+        const deduped = deduplicateVideoSources(sources)
+        if (deduped.length === 0) return null
+        return { server: "wibufile", headers, videoSources: deduped }
+    } catch {
+        return null
+    }
+}
+
 export async function extractGeneric(url: string, referer: string, label = ""): Promise<ExtractedGroup | null> {
     try {
         const directType = detectSourceType(url)
@@ -1084,6 +1140,7 @@ export function classifyEmbedServer(rawUrl: string): string {
     if (lower.includes("vidara.to")) return "vidara"
     if (lower.includes("mp4upload.com")) return "mp4upload"
     if (lower.includes("yourupload.com")) return "yourupload"
+    if (lower.includes("wibufile.com")) return "wibufile"
     if (lower.includes("gofile.io")) return "gofile"
     const directType = detectSourceType(rawUrl)
     if (directType === "mp4" || directType === "m3u8") return "direct"
@@ -1162,6 +1219,8 @@ export async function resolveEmbedUrl(
             return extractMp4Upload(url, label)
         case "yourupload":
             return extractYourUpload(url, label)
+        case "wibufile":
+            return extractWibufile(url, referer, label)
         case "gofile":
             return extractGofile(url, label)
         default:

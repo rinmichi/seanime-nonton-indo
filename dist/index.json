@@ -8,7 +8,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animasu.json",
     "manifestFile": "dist/nonton-indo-animasu.json",
     "payloadFile": "dist/nonton-indo-animasu.js",
-    "sizeBytes": 47869
+    "sizeBytes": 50062
   },
   {
     "id": "nonton-indo-animeindo",
@@ -19,7 +19,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animeindo.json",
     "manifestFile": "dist/nonton-indo-animeindo.json",
     "payloadFile": "dist/nonton-indo-animeindo.js",
-    "sizeBytes": 51160
+    "sizeBytes": 53353
   },
   {
     "id": "nonton-indo-hanime",
@@ -41,7 +41,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuramanime.json",
     "manifestFile": "dist/nonton-indo-kuramanime.json",
     "payloadFile": "dist/nonton-indo-kuramanime.js",
-    "sizeBytes": 54199
+    "sizeBytes": 56392
   },
   {
     "id": "nonton-indo-kuronime",
@@ -52,7 +52,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuronime.json",
     "manifestFile": "dist/nonton-indo-kuronime.json",
     "payloadFile": "dist/nonton-indo-kuronime.js",
-    "sizeBytes": 58035
+    "sizeBytes": 60228
   },
   {
     "id": "nonton-indo-nekopoi",
@@ -63,7 +63,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nekopoi.json",
     "manifestFile": "dist/nonton-indo-nekopoi.json",
     "payloadFile": "dist/nonton-indo-nekopoi.js",
-    "sizeBytes": 51864
+    "sizeBytes": 54057
   },
   {
     "id": "nonton-indo-nimegami",
@@ -74,7 +74,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nimegami.json",
     "manifestFile": "dist/nonton-indo-nimegami.json",
     "payloadFile": "dist/nonton-indo-nimegami.js",
-    "sizeBytes": 49876
+    "sizeBytes": 52069
   },
   {
     "id": "nonton-indo-oploverz",
@@ -85,7 +85,7 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-oploverz.json",
     "manifestFile": "dist/nonton-indo-oploverz.json",
     "payloadFile": "dist/nonton-indo-oploverz.js",
-    "sizeBytes": 53136
+    "sizeBytes": 55329
   },
   {
     "id": "nonton-indo-otakudesu",
@@ -96,7 +96,18 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-otakudesu.json",
     "manifestFile": "dist/nonton-indo-otakudesu.json",
     "payloadFile": "dist/nonton-indo-otakudesu.js",
-    "sizeBytes": 50462
+    "sizeBytes": 52655
+  },
+  {
+    "id": "nonton-indo-samehadaku",
+    "name": "Samehadaku",
+    "version": "1.0.0",
+    "lang": "id",
+    "description": "Samehadaku Indonesian subtitle anime provider.",
+    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-samehadaku.json",
+    "manifestFile": "dist/nonton-indo-samehadaku.json",
+    "payloadFile": "dist/nonton-indo-samehadaku.js",
+    "sizeBytes": 56388
   },
   {
     "id": "nonton-indo-sokuja",
@@ -107,6 +118,6 @@
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json",
     "manifestFile": "dist/nonton-indo-sokuja.json",
     "payloadFile": "dist/nonton-indo-sokuja.js",
-    "sizeBytes": 52140
+    "sizeBytes": 54333
   }
 ]

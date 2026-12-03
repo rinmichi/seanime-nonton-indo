@@ -12,7 +12,7 @@ Seanime **Online Streaming Provider** extensions for Indonesian-subbed anime, po
    ```
    https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/marketplace.json
    ```
-3. Browse and install any of the 10 providers directly with one click (icons and auto-updates included).
+3. Browse and install any of the 11 providers directly with one click (icons and auto-updates included).
 
 ### Option 2: Install Individual Extensions
 In Seanime go to **Extensions → Add Extension** and paste any raw manifest URL below:
@@ -27,6 +27,7 @@ In Seanime go to **Extensions → Add Extension** and paste any raw manifest URL
 | **Nimegami** | `nimegami.id` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nimegami.json` |
 | **Oploverz** | `oploverz.ch` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-oploverz.json` |
 | **Otakudesu** | `otakudesu.blog` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-otakudesu.json` |
+| **Samehadaku** | `v2.samehadaku.how` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-samehadaku.json` |
 | **Sokuja** | `x6.sokuja.uk` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json` |
 | **Animasu** | `animasuid.com` | Anime Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animasu.json` |
 

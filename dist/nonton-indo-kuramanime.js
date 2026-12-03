@@ -887,6 +887,48 @@ var __ext = (() => {
     }
     return null;
   }
+  async function extractWibufile(url, referer, label = "") {
+    var _a, _b;
+    try {
+      let res = await fetch(url, { headers: { Referer: referer, "User-Agent": BROWSER_UA }, timeout: 10 });
+      if (!res.ok) return null;
+      let html = await res.text(), headers = { Referer: "https://wibufile.com/", "User-Agent": BROWSER_UA }, sources = [], apiMatch = html.match(/https?:\/\/api\.wibufile\.com\/[^"'\s<>]+/i);
+      if (apiMatch)
+        try {
+          let apiRes = await fetch(apiMatch[0], { headers, timeout: 10 });
+          if (apiRes.ok) {
+            let data = await apiRes.json(), list = Array.isArray(data == null ? void 0 : data.sources) ? data.sources : [];
+            for (let item of list) {
+              let file = String((item == null ? void 0 : item.file) || (item == null ? void 0 : item.src) || "").trim();
+              if (!file.startsWith("http")) continue;
+              let q = parseQualityLabel((item == null ? void 0 : item.label) || label || file);
+              sources.push({
+                url: file,
+                type: detectSourceType(file) === "m3u8" ? "m3u8" : "mp4",
+                quality: label ? `${label} - ${q}` : q,
+                subtitles: []
+              });
+            }
+          }
+        } catch (e) {
+        }
+      if (sources.length === 0) {
+        let unpacked = unpackPacker(html) || html, m3u8 = (_a = unpacked.match(/https?:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/i)) == null ? void 0 : _a[0];
+        m3u8 && sources.push(...await expandM3u8(m3u8, headers, label));
+        let mp4 = (_b = unpacked.match(/https?:\/\/[^\s"'<>\\]+\.mp4[^\s"'<>\\]*/i)) == null ? void 0 : _b[0];
+        mp4 && sources.push({
+          url: mp4,
+          type: "mp4",
+          quality: label ? `${label} - ${parseQualityLabel(mp4)}` : parseQualityLabel(mp4),
+          subtitles: []
+        });
+      }
+      let deduped = deduplicateVideoSources(sources);
+      return deduped.length === 0 ? null : { server: "wibufile", headers, videoSources: deduped };
+    } catch (e) {
+      return null;
+    }
+  }
   async function extractGeneric(url, referer, label = "") {
     try {
       let directType = detectSourceType(url);
@@ -948,6 +990,7 @@ var __ext = (() => {
     if (lower.includes("vidara.to")) return "vidara";
     if (lower.includes("mp4upload.com")) return "mp4upload";
     if (lower.includes("yourupload.com")) return "yourupload";
+    if (lower.includes("wibufile.com")) return "wibufile";
     if (lower.includes("gofile.io")) return "gofile";
     let directType = detectSourceType(rawUrl);
     return directType === "mp4" || directType === "m3u8" ? "direct" : "mirror";
@@ -1001,6 +1044,8 @@ var __ext = (() => {
         return extractMp4Upload(url, label);
       case "yourupload":
         return extractYourUpload(url, label);
+      case "wibufile":
+        return extractWibufile(url, referer, label);
       case "gofile":
         return extractGofile(url, label);
       default:

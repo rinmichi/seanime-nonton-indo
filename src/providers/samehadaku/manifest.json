@@ -1,0 +1,23 @@
+{
+  "id": "nonton-indo-samehadaku",
+  "name": "Samehadaku",
+  "description": "Samehadaku Indonesian subtitle anime provider.",
+  "manifestURI": "",
+  "version": "1.0.0",
+  "author": "rinmichi",
+  "type": "onlinestream-provider",
+  "language": "javascript",
+  "lang": "id",
+  "userConfig": {
+    "requiresConfig": false,
+    "version": 1,
+    "fields": [
+      {
+        "name": "baseUrl",
+        "label": "Base URL",
+        "type": "text",
+        "default": "https://v2.samehadaku.how"
+      }
+    ]
+  }
+}

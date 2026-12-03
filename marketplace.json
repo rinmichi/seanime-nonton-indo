@@ -117,6 +117,19 @@
     "website": "https://github.com/rinmichi/seanime-nonton-indo"
   },
   {
+    "id": "nonton-indo-samehadaku",
+    "name": "Samehadaku",
+    "description": "Samehadaku Indonesian subtitle anime provider.",
+    "version": "1.0.0",
+    "author": "rinmichi",
+    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-samehadaku.json",
+    "icon": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/icons/nonton-indo-samehadaku.png",
+    "type": "onlinestream-provider",
+    "language": "javascript",
+    "lang": "id",
+    "website": "https://github.com/rinmichi/seanime-nonton-indo"
+  },
+  {
     "id": "nonton-indo-sokuja",
     "name": "Sokuja",
     "description": "Sokuja Indonesian subtitle anime provider.",

@@ -11,6 +11,7 @@ const DEFAULT_QUERIES: Record<string, string> = {
     "nonton-indo-kuramanime": "naruto",
     "nonton-indo-nimegami": "one piece",
     "nonton-indo-otakudesu": "one piece",
+    "nonton-indo-samehadaku": "one piece",
     "nonton-indo-sokuja": "one piece",
     "nonton-indo-animasu": "naruto",
     "nonton-indo-kuronime": "one piece",
