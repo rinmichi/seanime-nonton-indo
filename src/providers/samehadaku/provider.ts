@@ -43,17 +43,7 @@ export class Provider implements AnimeProvider {
 
     getSettings(): Settings {
         return {
-            episodeServers: [
-                "wibufile",
-                "blogger",
-                "pixeldrain",
-                "filedon",
-                "krakenfiles",
-                "vidhide",
-                "mp4upload",
-                "direct",
-                "mirror",
-            ],
+            episodeServers: ["filedon", "pixeldrain", "blogger", "gofile", "wibufile", "krakenfiles", "vidhide"],
             supportsDub: false,
         }
     }
@@ -68,13 +58,19 @@ export class Provider implements AnimeProvider {
         return raw.trim()
     }
 
+    private episodeToAnimeUrl(url: string, base: string): string {
+        const slug = url.replace(/\/+$/, "").split("/").pop() || ""
+        const animeSlug = slug.replace(/-episode-\d+.*$/i, "")
+        return `${base}/anime/${animeSlug}/`
+    }
+
     async search(opts: SearchOptions): Promise<SearchResult[]> {
         const base = this.baseUrl()
         const queries = getSearchQueries(opts)
 
         for (const q of queries) {
             try {
-                const res = await fetch(`${base}/?s=${encodeURIComponent(q)}`, {
+                const res = await fetch(`${base}/?s=${encodeURIComponent(q)}&post_type=anime`, {
                     headers: this.headers(base),
                     timeout: 15,
                 })
@@ -82,22 +78,34 @@ export class Provider implements AnimeProvider {
                 const html = await res.text()
                 const $ = LoadDoc(html)
 
-                const results: SearchResult[] = []
+                const seriesResults: SearchResult[] = []
+                const derivedResults: SearchResult[] = []
                 const seen = new Set<string>()
 
-                $("main#main div.animepost, article.animpost, div.animepost").each((_, el) => {
+                $("article.animepost, div.animepost, article.animpost").each((_, el) => {
                     const a = el.find("a[href]").first()
-                    const href = fixUrl(a.attr("href"), base)
-                    if (!href || seen.has(href)) return
-                    const title =
-                        el.find("div.title h2, div.title, h2.entry-title a, div.lftinfo h2").first().text().trim() ||
+                    const rawHref = fixUrl(a.attr("href"), base)
+                    if (!rawHref) return
+                    const rawTitle =
+                        el.find("div.title h2, div.title, h2.entry-title a, h2, div.lftinfo h2").first().text().trim() ||
                         (a.attr("title") || "").trim()
-                    if (!title) return
-                    seen.add(href)
-                    results.push({ id: href, title, url: href, subOrDub: "sub" })
+                    if (!rawTitle) return
+
+                    if (rawHref.includes("/anime/")) {
+                        if (seen.has(rawHref)) return
+                        seen.add(rawHref)
+                        seriesResults.push({ id: rawHref, title: rawTitle, url: rawHref, subOrDub: "sub" })
+                    } else if (/-episode-\d+/i.test(rawHref)) {
+                        const animeUrl = this.episodeToAnimeUrl(rawHref, base)
+                        if (seen.has(animeUrl)) return
+                        seen.add(animeUrl)
+                        const cleanTitle = rawTitle.replace(/\s*Episode\s*\d+.*$/i, "").trim() || rawTitle
+                        derivedResults.push({ id: animeUrl, title: cleanTitle, url: animeUrl, subOrDub: "sub" })
+                    }
                 })
 
-                if (results.length > 0) return results
+                const combined = [...seriesResults, ...derivedResults]
+                if (combined.length > 0) return combined
             } catch {}
         }
 
@@ -113,10 +121,15 @@ export class Provider implements AnimeProvider {
                 const epRes = await fetch(animeUrl, { headers: this.headers(base), timeout: 15 })
                 if (epRes.ok) {
                     const $ep = LoadDoc(await epRes.text())
-                    const seriesHref = $ep("div.nvs.nvsc a[href]").first().attr("href")
+                    const seriesHref =
+                        $ep('div.nvs a[href*="/anime/"], .naveps a[href*="/anime/"], a[href*="/anime/"]')
+                            .first()
+                            .attr("href") || this.episodeToAnimeUrl(animeUrl, base)
                     if (seriesHref) animeUrl = fixUrl(seriesHref, base)
                 }
-            } catch {}
+            } catch {
+                animeUrl = this.episodeToAnimeUrl(animeUrl, base)
+            }
         }
 
         const res = await fetch(animeUrl, { headers: this.headers(base), timeout: 15 })
@@ -124,8 +137,9 @@ export class Provider implements AnimeProvider {
         const html = await res.text()
         const $ = LoadDoc(html)
 
-        const raw: EpisodeDetails[] = []
+        const byUrl: Record<string, EpisodeDetails> = {}
 
+        // 1. Classic Samehadaku theme (.lstepsiode)
         $("div.lstepsiode ul li").each((_, li) => {
             const a = li.find("span.lchx > a, a[href]").first()
             const href = fixUrl(a.attr("href"), base)
@@ -137,16 +151,41 @@ export class Provider implements AnimeProvider {
                 parseInt(epsBadge.match(/(\d+)/)?.[1] || "", 10) ||
                 parseInt(href.match(/episode-(\d+)/i)?.[1] || "", 10) ||
                 0
-            raw.push({
-                id: href,
-                number: epNum,
-                url: href,
-                title: text || `Episode ${epNum}`,
-            })
+            byUrl[href] = { id: href, number: epNum, url: href, title: text || `Episode ${epNum}` }
         })
 
-        // Fallback selector in case theme uses .eplister
-        if (raw.length === 0) {
+        // 2. v2 Tailwind theme (main a[href*="-episode-"])
+        if (Object.keys(byUrl).length === 0) {
+            const animeSlug = animeUrl.replace(/\/+$/, "").split("/").pop()?.toLowerCase() || ""
+            const scope = $("main, #main").length() > 0 ? $("main, #main") : $("body")
+            scope.find('a[href*="-episode-"]').each((_, a) => {
+                const href = fixUrl(a.attr("href"), base)
+                if (!href || href.includes("/batch")) return
+                const lowerHref = href.toLowerCase()
+                // Ignore unrelated sidebar/recommendation links when we know the series slug
+                if (animeSlug && !lowerHref.includes(animeSlug)) return
+                const text = a.text().trim()
+                const epNum =
+                    parseInt(href.match(/-episode-(\d+)/i)?.[1] || "", 10) ||
+                    parseInt(text.match(/Episode\s?(\d+)/i)?.[1] || "", 10) ||
+                    parseInt(text.match(/^(\d+)$/)?.[1] || "", 10) ||
+                    0
+                const existing = byUrl[href]
+                const betterTitle =
+                    text.length > 3 && !/^\d+$/.test(text)
+                        ? text
+                        : existing?.title || (epNum ? `Episode ${epNum}` : "Episode")
+                byUrl[href] = {
+                    id: href,
+                    number: epNum || existing?.number || 0,
+                    url: href,
+                    title: betterTitle,
+                }
+            })
+        }
+
+        // 3. Generic .eplister fallback
+        if (Object.keys(byUrl).length === 0) {
             $(".eplister ul li a[href]").each((_, a) => {
                 const href = fixUrl(a.attr("href"), base)
                 if (!href) return
@@ -156,10 +195,11 @@ export class Provider implements AnimeProvider {
                     parseInt(numText.match(/\d+/)?.[0] || "", 10) ||
                     parseInt(epTitle.match(/Episode\s?(\d+)/i)?.[1] || "", 10) ||
                     0
-                raw.push({ id: href, number: epNum, url: href, title: epTitle || `Episode ${epNum}` })
+                byUrl[href] = { id: href, number: epNum, url: href, title: epTitle || `Episode ${epNum}` }
             })
         }
 
+        const raw = Object.values(byUrl)
         if (raw.length === 0) {
             raw.push({ id: animeUrl, number: 1, url: animeUrl, title: "Full" })
         }
@@ -178,7 +218,8 @@ export class Provider implements AnimeProvider {
 
         const res = await cachedFetchText(epUrl, this.headers(base))
         if (!res.ok) throw new Error(`Samehadaku failed to load episode (${res.status})`)
-        const $ = LoadDoc(res.text)
+        const html = res.text
+        const $ = LoadDoc(html)
 
         const items: CandidateEmbed[] = []
         const seen = new Set<string>()
@@ -192,27 +233,50 @@ export class Provider implements AnimeProvider {
             items.push({ url: u, label, qualityHint: this.normalizeQualityHint(qualityHint) })
         }
 
-        // 1. Default iframe already rendered in player container
-        $("#player_embed iframe[src], .player-embed iframe[src]").each((_, iframe) => {
-            push(iframe.attr("src"), "Player", "")
+        // 1. Default iframe rendered directly on the page (usually Blogger / Filedon)
+        $("iframe[src]").each((_, iframe) => {
+            const src = iframe.attr("src") || ""
+            if (src.includes("blogger.com") || src.includes("filedon") || src.includes("wibufile") || src.includes("vidhide")) {
+                push(src, "Player", "")
+            }
         })
 
-        // 2. Samehadaku WordPress player_ajax server options
+        // 2. Download links (div#downloadb li / div.download-eps li) — 360p/480p/720p/1080p Filedon, PixelDrain, Gofile
+        $("div#downloadb li, div.download-eps li").each((_, li) => {
+            const qualityText = li.find("strong").first().text().trim()
+            li.find("a[href]").each((__, a) => {
+                const href = a.attr("href")
+                if (!href) return
+                const label = a.text().trim() || "Download"
+                if (SKIP_LABELS.some((k) => label.toLowerCase().includes(k))) return
+                push(fixUrl(href, base), label, qualityText)
+            })
+        })
+
+        // 3. WordPress player_ajax options (including v2 nonce!)
+        const nonce = html.match(/"nonce"\s*:\s*"([^"]+)"/)?.[1] || ""
         const ajaxOptions: { post: string; nume: string; type: string; label: string }[] = []
-        $("div.east_player_option[data-post], li .east_player_option[data-post]").each((_, el) => {
+        $(".east_player_option[data-post]").each((_, el) => {
             const post = (el.attr("data-post") || "").trim()
             const nume = (el.attr("data-nume") || "").trim()
             const type = (el.attr("data-type") || "schtml").trim()
             const label = el.text().trim()
-            if (post && nume) {
-                ajaxOptions.push({ post, nume, type, label })
-            }
+            if (!post || !nume) return
+            if (SKIP_LABELS.some((k) => label.toLowerCase().includes(k))) return
+            ajaxOptions.push({ post, nume, type, label })
         })
 
         if (ajaxOptions.length > 0) {
             await Promise.all(
                 ajaxOptions.map(async (opt) => {
                     try {
+                        const params: Record<string, string> = {
+                            action: "player_ajax",
+                            post: opt.post,
+                            nume: opt.nume,
+                            type: opt.type,
+                        }
+                        if (nonce) params.nonce = nonce
                         const r = await fetch(`${base}/wp-admin/admin-ajax.php`, {
                             method: "POST",
                             headers: this.headers(base, {
@@ -221,16 +285,12 @@ export class Provider implements AnimeProvider {
                                 Origin: base,
                                 Referer: epUrl,
                             }),
-                            body: formEncode({
-                                action: "player_ajax",
-                                post: opt.post,
-                                nume: opt.nume,
-                                type: opt.type,
-                            }),
+                            body: formEncode(params),
                             timeout: 10,
                         })
                         if (!r.ok) return
                         const body = await r.text()
+                        if (!body || body.trim() === "-1" || body.trim() === "0") return
                         const $frag = LoadDoc(body)
                         const iframeSrc =
                             $frag("iframe[src]").first().attr("src") ||
@@ -242,18 +302,6 @@ export class Provider implements AnimeProvider {
                 }),
             )
         }
-
-        // 3. Download links (div#downloadb li / div.download-eps li)
-        $("div#downloadb li, div.download-eps li").each((_, li) => {
-            const qualityText = li.find("strong").first().text().trim()
-            li.find("a[href]").each((__, a) => {
-                const href = a.attr("href")
-                if (!href) return
-                const label = a.text().trim() || "Download"
-                if (SKIP_LABELS.some((k) => label.toLowerCase().includes(k))) return
-                push(fixUrl(href, base), label, qualityText)
-            })
-        })
 
         if (items.length > 0) {
             try {
@@ -281,6 +329,6 @@ export class Provider implements AnimeProvider {
             )
         ).filter((g): g is ExtractedGroup => g !== null)
 
-        return pickEpisodeServer(groups, _server, "wibufile")
+        return pickEpisodeServer(groups, _server, "filedon")
     }
 }

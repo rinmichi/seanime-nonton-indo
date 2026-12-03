@@ -3,7 +3,7 @@
   "name": "Samehadaku",
   "description": "Samehadaku Indonesian subtitle anime provider.",
   "manifestURI": "",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "rinmichi",
   "type": "onlinestream-provider",
   "language": "javascript",

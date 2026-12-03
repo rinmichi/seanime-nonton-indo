@@ -1115,17 +1115,7 @@ var __ext = (() => {
     }
     getSettings() {
       return {
-        episodeServers: [
-          "wibufile",
-          "blogger",
-          "pixeldrain",
-          "filedon",
-          "krakenfiles",
-          "vidhide",
-          "mp4upload",
-          "direct",
-          "mirror"
-        ],
+        episodeServers: ["filedon", "pixeldrain", "blogger", "gofile", "wibufile", "krakenfiles", "vidhide"],
         supportsDub: !1
       };
     }
@@ -1133,60 +1123,94 @@ var __ext = (() => {
       let upper = raw.trim().toUpperCase();
       return upper.includes("4K") ? "2160p" : upper.includes("FULLHD") || upper.includes("1080") ? "1080p" : upper.includes("MP4HD") || upper.includes("720") ? "720p" : upper.includes("480") ? "480p" : upper.includes("360") ? "360p" : raw.trim();
     }
+    episodeToAnimeUrl(url, base) {
+      let animeSlug = (url.replace(/\/+$/, "").split("/").pop() || "").replace(/-episode-\d+.*$/i, "");
+      return `${base}/anime/${animeSlug}/`;
+    }
     async search(opts) {
       let base = this.baseUrl(), queries = getSearchQueries(opts);
       for (let q of queries)
         try {
-          let res = await fetch(`${base}/?s=${encodeURIComponent(q)}`, {
+          let res = await fetch(`${base}/?s=${encodeURIComponent(q)}&post_type=anime`, {
             headers: this.headers(base),
             timeout: 15
           });
           if (!res.ok) continue;
-          let html = await res.text(), $ = LoadDoc(html), results = [], seen = /* @__PURE__ */ new Set();
-          if ($("main#main div.animepost, article.animpost, div.animepost").each((_, el) => {
-            let a = el.find("a[href]").first(), href = fixUrl(a.attr("href"), base);
-            if (!href || seen.has(href)) return;
-            let title = el.find("div.title h2, div.title, h2.entry-title a, div.lftinfo h2").first().text().trim() || (a.attr("title") || "").trim();
-            title && (seen.add(href), results.push({ id: href, title, url: href, subOrDub: "sub" }));
-          }), results.length > 0) return results;
+          let html = await res.text(), $ = LoadDoc(html), seriesResults = [], derivedResults = [], seen = /* @__PURE__ */ new Set();
+          $("article.animepost, div.animepost, article.animpost").each((_, el) => {
+            let a = el.find("a[href]").first(), rawHref = fixUrl(a.attr("href"), base);
+            if (!rawHref) return;
+            let rawTitle = el.find("div.title h2, div.title, h2.entry-title a, h2, div.lftinfo h2").first().text().trim() || (a.attr("title") || "").trim();
+            if (rawTitle) {
+              if (rawHref.includes("/anime/")) {
+                if (seen.has(rawHref)) return;
+                seen.add(rawHref), seriesResults.push({ id: rawHref, title: rawTitle, url: rawHref, subOrDub: "sub" });
+              } else if (/-episode-\d+/i.test(rawHref)) {
+                let animeUrl = this.episodeToAnimeUrl(rawHref, base);
+                if (seen.has(animeUrl)) return;
+                seen.add(animeUrl);
+                let cleanTitle = rawTitle.replace(/\s*Episode\s*\d+.*$/i, "").trim() || rawTitle;
+                derivedResults.push({ id: animeUrl, title: cleanTitle, url: animeUrl, subOrDub: "sub" });
+              }
+            }
+          });
+          let combined = [...seriesResults, ...derivedResults];
+          if (combined.length > 0) return combined;
         } catch (e) {
         }
       return [];
     }
     async findEpisodes(id) {
+      var _a;
       let base = this.baseUrl(), animeUrl = fixUrl(id, base);
       if (!animeUrl.includes("/anime/"))
         try {
           let epRes = await fetch(animeUrl, { headers: this.headers(base), timeout: 15 });
           if (epRes.ok) {
-            let seriesHref = LoadDoc(await epRes.text())("div.nvs.nvsc a[href]").first().attr("href");
+            let seriesHref = LoadDoc(await epRes.text())('div.nvs a[href*="/anime/"], .naveps a[href*="/anime/"], a[href*="/anime/"]').first().attr("href") || this.episodeToAnimeUrl(animeUrl, base);
             seriesHref && (animeUrl = fixUrl(seriesHref, base));
           }
         } catch (e) {
+          animeUrl = this.episodeToAnimeUrl(animeUrl, base);
         }
       let res = await fetch(animeUrl, { headers: this.headers(base), timeout: 15 });
       if (!res.ok) throw new Error(`Samehadaku failed to load anime page (${res.status})`);
-      let html = await res.text(), $ = LoadDoc(html), raw = [];
-      return $("div.lstepsiode ul li").each((_, li) => {
-        var _a, _b, _c;
+      let html = await res.text(), $ = LoadDoc(html), byUrl = {};
+      if ($("div.lstepsiode ul li").each((_, li) => {
+        var _a2, _b, _c;
         let a = li.find("span.lchx > a, a[href]").first(), href = fixUrl(a.attr("href"), base);
         if (!href) return;
-        let text = a.text().trim(), epsBadge = li.find(".epsright .eps a, .eps a").first().text().trim(), epNum = parseInt(((_a = text.match(/Episode\s?(\d+)/i)) == null ? void 0 : _a[1]) || "", 10) || parseInt(((_b = epsBadge.match(/(\d+)/)) == null ? void 0 : _b[1]) || "", 10) || parseInt(((_c = href.match(/episode-(\d+)/i)) == null ? void 0 : _c[1]) || "", 10) || 0;
-        raw.push({
-          id: href,
-          number: epNum,
-          url: href,
-          title: text || `Episode ${epNum}`
+        let text = a.text().trim(), epsBadge = li.find(".epsright .eps a, .eps a").first().text().trim(), epNum = parseInt(((_a2 = text.match(/Episode\s?(\d+)/i)) == null ? void 0 : _a2[1]) || "", 10) || parseInt(((_b = epsBadge.match(/(\d+)/)) == null ? void 0 : _b[1]) || "", 10) || parseInt(((_c = href.match(/episode-(\d+)/i)) == null ? void 0 : _c[1]) || "", 10) || 0;
+        byUrl[href] = { id: href, number: epNum, url: href, title: text || `Episode ${epNum}` };
+      }), Object.keys(byUrl).length === 0) {
+        let animeSlug = ((_a = animeUrl.replace(/\/+$/, "").split("/").pop()) == null ? void 0 : _a.toLowerCase()) || "";
+        ($("main, #main").length() > 0 ? $("main, #main") : $("body")).find('a[href*="-episode-"]').each((_, a) => {
+          var _a2, _b, _c;
+          let href = fixUrl(a.attr("href"), base);
+          if (!href || href.includes("/batch")) return;
+          let lowerHref = href.toLowerCase();
+          if (animeSlug && !lowerHref.includes(animeSlug)) return;
+          let text = a.text().trim(), epNum = parseInt(((_a2 = href.match(/-episode-(\d+)/i)) == null ? void 0 : _a2[1]) || "", 10) || parseInt(((_b = text.match(/Episode\s?(\d+)/i)) == null ? void 0 : _b[1]) || "", 10) || parseInt(((_c = text.match(/^(\d+)$/)) == null ? void 0 : _c[1]) || "", 10) || 0, existing = byUrl[href], betterTitle = text.length > 3 && !/^\d+$/.test(text) ? text : (existing == null ? void 0 : existing.title) || (epNum ? `Episode ${epNum}` : "Episode");
+          byUrl[href] = {
+            id: href,
+            number: epNum || (existing == null ? void 0 : existing.number) || 0,
+            url: href,
+            title: betterTitle
+          };
         });
-      }), raw.length === 0 && $(".eplister ul li a[href]").each((_, a) => {
-        var _a, _b;
+      }
+      Object.keys(byUrl).length === 0 && $(".eplister ul li a[href]").each((_, a) => {
+        var _a2, _b;
         let href = fixUrl(a.attr("href"), base);
         if (!href) return;
-        let numText = a.find(".epl-num").first().text().trim(), epTitle = a.find(".epl-title").first().text().trim() || a.text().trim(), epNum = parseInt(((_a = numText.match(/\d+/)) == null ? void 0 : _a[0]) || "", 10) || parseInt(((_b = epTitle.match(/Episode\s?(\d+)/i)) == null ? void 0 : _b[1]) || "", 10) || 0;
-        raw.push({ id: href, number: epNum, url: href, title: epTitle || `Episode ${epNum}` });
-      }), raw.length === 0 && raw.push({ id: animeUrl, number: 1, url: animeUrl, title: "Full" }), normalizeEpisodes(raw);
+        let numText = a.find(".epl-num").first().text().trim(), epTitle = a.find(".epl-title").first().text().trim() || a.text().trim(), epNum = parseInt(((_a2 = numText.match(/\d+/)) == null ? void 0 : _a2[0]) || "", 10) || parseInt(((_b = epTitle.match(/Episode\s?(\d+)/i)) == null ? void 0 : _b[1]) || "", 10) || 0;
+        byUrl[href] = { id: href, number: epNum, url: href, title: epTitle || `Episode ${epNum}` };
+      });
+      let raw = Object.values(byUrl);
+      return raw.length === 0 && raw.push({ id: animeUrl, number: 1, url: animeUrl, title: "Full" }), normalizeEpisodes(raw);
     }
     async collectEpisodeCandidates(epUrl, base) {
+      var _a;
       let cacheKey = `samehadaku_candidates:${epUrl}`;
       try {
         let cached = $store.get(cacheKey);
@@ -1196,24 +1220,40 @@ var __ext = (() => {
       }
       let res = await cachedFetchText(epUrl, this.headers(base));
       if (!res.ok) throw new Error(`Samehadaku failed to load episode (${res.status})`);
-      let $ = LoadDoc(res.text), items = [], seen = /* @__PURE__ */ new Set(), push = (rawUrl, label, qualityHint) => {
+      let html = res.text, $ = LoadDoc(html), items = [], seen = /* @__PURE__ */ new Set(), push = (rawUrl, label, qualityHint) => {
         if (!rawUrl) return;
         let u = rawUrl.trim().startsWith("//") ? "https:" + rawUrl.trim() : rawUrl.trim();
         if (!u.startsWith("http") || seen.has(u)) return;
         let lower = u.toLowerCase();
         SKIP_HOSTS.some((h) => lower.includes(h)) || (seen.add(u), items.push({ url: u, label, qualityHint: this.normalizeQualityHint(qualityHint) }));
       };
-      $("#player_embed iframe[src], .player-embed iframe[src]").each((_, iframe) => {
-        push(iframe.attr("src"), "Player", "");
+      $("iframe[src]").each((_, iframe) => {
+        let src = iframe.attr("src") || "";
+        (src.includes("blogger.com") || src.includes("filedon") || src.includes("wibufile") || src.includes("vidhide")) && push(src, "Player", "");
+      }), $("div#downloadb li, div.download-eps li").each((_, li) => {
+        let qualityText = li.find("strong").first().text().trim();
+        li.find("a[href]").each((__, a) => {
+          let href = a.attr("href");
+          if (!href) return;
+          let label = a.text().trim() || "Download";
+          SKIP_LABELS.some((k) => label.toLowerCase().includes(k)) || push(fixUrl(href, base), label, qualityText);
+        });
       });
-      let ajaxOptions = [];
-      if ($("div.east_player_option[data-post], li .east_player_option[data-post]").each((_, el) => {
+      let nonce = ((_a = html.match(/"nonce"\s*:\s*"([^"]+)"/)) == null ? void 0 : _a[1]) || "", ajaxOptions = [];
+      if ($(".east_player_option[data-post]").each((_, el) => {
         let post = (el.attr("data-post") || "").trim(), nume = (el.attr("data-nume") || "").trim(), type = (el.attr("data-type") || "schtml").trim(), label = el.text().trim();
-        post && nume && ajaxOptions.push({ post, nume, type, label });
+        !post || !nume || SKIP_LABELS.some((k) => label.toLowerCase().includes(k)) || ajaxOptions.push({ post, nume, type, label });
       }), ajaxOptions.length > 0 && await Promise.all(
         ajaxOptions.map(async (opt) => {
-          var _a;
+          var _a2;
           try {
+            let params = {
+              action: "player_ajax",
+              post: opt.post,
+              nume: opt.nume,
+              type: opt.type
+            };
+            nonce && (params.nonce = nonce);
             let r = await fetch(`${base}/wp-admin/admin-ajax.php`, {
               method: "POST",
               headers: this.headers(base, {
@@ -1222,29 +1262,18 @@ var __ext = (() => {
                 Origin: base,
                 Referer: epUrl
               }),
-              body: formEncode({
-                action: "player_ajax",
-                post: opt.post,
-                nume: opt.nume,
-                type: opt.type
-              }),
+              body: formEncode(params),
               timeout: 10
             });
             if (!r.ok) return;
-            let body = await r.text(), iframeSrc = LoadDoc(body)("iframe[src]").first().attr("src") || ((_a = body.match(/<iframe[^>]+src=["']([^"']+)["']/i)) == null ? void 0 : _a[1]);
+            let body = await r.text();
+            if (!body || body.trim() === "-1" || body.trim() === "0") return;
+            let iframeSrc = LoadDoc(body)("iframe[src]").first().attr("src") || ((_a2 = body.match(/<iframe[^>]+src=["']([^"']+)["']/i)) == null ? void 0 : _a2[1]);
             iframeSrc && push(iframeSrc, opt.label, opt.label);
           } catch (e) {
           }
         })
-      ), $("div#downloadb li, div.download-eps li").each((_, li) => {
-        let qualityText = li.find("strong").first().text().trim();
-        li.find("a[href]").each((__, a) => {
-          let href = a.attr("href");
-          if (!href) return;
-          let label = a.text().trim() || "Download";
-          SKIP_LABELS.some((k) => label.toLowerCase().includes(k)) || push(fixUrl(href, base), label, qualityText);
-        });
-      }), items.length > 0)
+      ), items.length > 0)
         try {
           $store.set(cacheKey, { ts: Date.now(), items });
         } catch (e) {
@@ -1260,7 +1289,7 @@ var __ext = (() => {
           (c) => resolveEmbedUrl(c.url, epUrl, { label: c.label, qualityHint: c.qualityHint })
         )
       )).filter((g) => g !== null);
-      return pickEpisodeServer(groups, _server, "wibufile");
+      return pickEpisodeServer(groups, _server, "filedon");
     }
   };
   return __toCommonJS(provider_exports);

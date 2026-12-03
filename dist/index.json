@@ -101,13 +101,13 @@
   {
     "id": "nonton-indo-samehadaku",
     "name": "Samehadaku",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "lang": "id",
     "description": "Samehadaku Indonesian subtitle anime provider.",
     "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-samehadaku.json",
     "manifestFile": "dist/nonton-indo-samehadaku.json",
     "payloadFile": "dist/nonton-indo-samehadaku.js",
-    "sizeBytes": 56388
+    "sizeBytes": 58981
   },
   {
     "id": "nonton-indo-sokuja",
