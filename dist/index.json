@@ -1,16 +1,5 @@
 [
   {
-    "id": "nonton-indo-anichin",
-    "name": "Anichin",
-    "version": "1.0.2",
-    "lang": "id",
-    "description": "Anichin (anichin.moe) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
-    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-anichin.json",
-    "manifestFile": "dist/nonton-indo-anichin.json",
-    "payloadFile": "dist/nonton-indo-anichin.js",
-    "sizeBytes": 52872
-  },
-  {
     "id": "nonton-indo-animasu",
     "name": "Animasu",
     "version": "1.0.2",
@@ -31,28 +20,6 @@
     "manifestFile": "dist/nonton-indo-animeindo.json",
     "payloadFile": "dist/nonton-indo-animeindo.js",
     "sizeBytes": 51160
-  },
-  {
-    "id": "nonton-indo-ca3d",
-    "name": "CA3D",
-    "version": "1.0.2",
-    "lang": "id",
-    "description": "CA3D (ca3d.site) Indonesian subtitle 3D donghua & anime provider ported from nonton-indo.",
-    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-ca3d.json",
-    "manifestFile": "dist/nonton-indo-ca3d.json",
-    "payloadFile": "dist/nonton-indo-ca3d.js",
-    "sizeBytes": 52789
-  },
-  {
-    "id": "nonton-indo-donghub",
-    "name": "Donghub",
-    "version": "1.0.2",
-    "lang": "id",
-    "description": "Donghub (donghive.vip) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
-    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-donghub.json",
-    "manifestFile": "dist/nonton-indo-donghub.json",
-    "payloadFile": "dist/nonton-indo-donghub.js",
-    "sizeBytes": 54062
   },
   {
     "id": "nonton-indo-hanime",
@@ -141,16 +108,5 @@
     "manifestFile": "dist/nonton-indo-sokuja.json",
     "payloadFile": "dist/nonton-indo-sokuja.js",
     "sizeBytes": 52140
-  },
-  {
-    "id": "nonton-indo-yunshanid",
-    "name": "YunshanID",
-    "version": "1.0.2",
-    "lang": "id",
-    "description": "YunshanID (yunshanid.site) Indonesian subtitle donghua & anime provider ported from nonton-indo.",
-    "manifestURI": "https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-yunshanid.json",
-    "manifestFile": "dist/nonton-indo-yunshanid.json",
-    "payloadFile": "dist/nonton-indo-yunshanid.js",
-    "sizeBytes": 51269
   }
 ]

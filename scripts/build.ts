@@ -29,6 +29,11 @@ const manifestBaseUrl = (
 ).replace(/\/+$/, "")
 
 fs.mkdirSync(DIST_DIR, { recursive: true })
+for (const f of fs.readdirSync(DIST_DIR)) {
+    if (f.startsWith("nonton-indo-") && (f.endsWith(".json") || f.endsWith(".js"))) {
+        fs.unlinkSync(path.join(DIST_DIR, f))
+    }
+}
 
 const providerDirs = fs
     .readdirSync(PROVIDERS_DIR, { withFileTypes: true })

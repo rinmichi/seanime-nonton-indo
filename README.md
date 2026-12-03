@@ -1,6 +1,6 @@
 # Seanime Nonton Indo Extensions
 
-Seanime **Online Streaming Provider** extensions ported from [ExtremeBoyGG/nonton-indo](https://github.com/ExtremeBoyGG/nonton-indo) (CloudStream 3) using Seanime's [Core APIs](https://seanime.gitbook.io/seanime-extensions/seanime/core-apis).
+Seanime **Online Streaming Provider** extensions for Indonesian-subbed anime, ported from [ExtremeBoyGG/nonton-indo](https://github.com/ExtremeBoyGG/nonton-indo) (CloudStream 3) using Seanime's [Core APIs](https://seanime.gitbook.io/seanime-extensions/seanime/core-apis).
 
 ---
 
@@ -8,43 +8,34 @@ Seanime **Online Streaming Provider** extensions ported from [ExtremeBoyGG/nonto
 
 ### Option 1: One-Link Custom Marketplace (Recommended)
 1. Open Seanime → **Extensions** → **Marketplace**
-2. Click the Marketplace URL / settings button and set the custom marketplace URL to:
+2. Set the custom Marketplace URL to:
    ```
    https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/marketplace.json
    ```
-3. Browse and install any of the 14 providers directly with one click (auto-updates included).
+3. Browse and install any of the 10 providers directly with one click (icons and auto-updates included).
 
 ### Option 2: Install Individual Extensions
 In Seanime go to **Extensions → Add Extension** and paste any raw manifest URL below:
 
-#### Anime (Stable)
+#### Anime
 
-| Provider | Default Site | Manifest URL |
-|---|---|---|
-| **AnimeIndo** | `anime-indo.lol` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animeindo.json` |
-| **Anichin** | `anichin.moe` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-anichin.json` |
-| **CA3D** | `ca3d.site` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-ca3d.json` |
-| **Donghub** | `donghive.vip` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-donghub.json` |
-| **Kuramanime** | `v20.kuramanime.ing` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuramanime.json` |
-| **Nimegami** | `nimegami.id` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nimegami.json` |
-| **Otakudesu** | `otakudesu.blog` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-otakudesu.json` |
-| **Sokuja** | `x6.sokuja.uk` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json` |
-| **YunshanID** | `yunshanid.site` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-yunshanid.json` |
-
-#### Anime (Development)
-
-| Provider | Default Site | Manifest URL |
-|---|---|---|
-| **Animasu** | `animasuid.com` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animasu.json` |
-| **Kuronime** | `kuronime.sbs` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuronime.json` |
-| **Oploverz** | `oploverz.ch` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-oploverz.json` |
+| Provider | Default Site | Notes | Manifest URL |
+|---|---|---|---|
+| **AnimeIndo** | `anime-indo.lol` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animeindo.json` |
+| **Kuramanime** | `v20.kuramanime.ing` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuramanime.json` |
+| **Kuronime** | `kuronime.sbs` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-kuronime.json` |
+| **Nimegami** | `nimegami.id` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nimegami.json` |
+| **Oploverz** | `oploverz.ch` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-oploverz.json` |
+| **Otakudesu** | `otakudesu.blog` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-otakudesu.json` |
+| **Sokuja** | `x6.sokuja.uk` | TV & Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-sokuja.json` |
+| **Animasu** | `animasuid.com` | Anime Movies | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-animasu.json` |
 
 #### NSFW
 
-| Provider | Default Site | Manifest URL |
-|---|---|---|
-| **Hanime** | `hanime.tv` *(uses Seanime ChromeDP)* | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-hanime.json` |
-| **Nekopoi** | `nekopoi.care` | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nekopoi.json` |
+| Provider | Default Site | Notes | Manifest URL |
+|---|---|---|---|
+| **Hanime** | `hanime.tv` | Uses Seanime ChromeDP | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-hanime.json` |
+| **Nekopoi** | `nekopoi.care` | Hentai Sub Indo | `https://raw.githubusercontent.com/rinmichi/seanime-nonton-indo/main/dist/nonton-indo-nekopoi.json` |
 
 > **Domain Changed?** Every extension exposes a **Base URL** setting in Seanime's Extension Settings so you can swap a site's mirror domain anytime without waiting for an update.
 
@@ -56,7 +47,7 @@ In Seanime go to **Extensions → Add Extension** and paste any raw manifest URL
 bun install
 bun run typecheck
 bun run build
-bun run test              # test all 14 providers live
+bun run test              # test all 10 providers live
 bun run test otakudesu    # test a single provider
 ```
 

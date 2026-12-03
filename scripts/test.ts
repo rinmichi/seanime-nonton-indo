@@ -8,14 +8,10 @@ const DIST_DIR = path.join(ROOT, "dist")
 
 const DEFAULT_QUERIES: Record<string, string> = {
     "nonton-indo-animeindo": "one piece",
-    "nonton-indo-anichin": "soul land",
-    "nonton-indo-ca3d": "soul land",
-    "nonton-indo-donghub": "renegade immortal",
     "nonton-indo-kuramanime": "naruto",
     "nonton-indo-nimegami": "one piece",
     "nonton-indo-otakudesu": "one piece",
     "nonton-indo-sokuja": "one piece",
-    "nonton-indo-yunshanid": "soul land",
     "nonton-indo-animasu": "naruto",
     "nonton-indo-kuronime": "one piece",
     "nonton-indo-oploverz": "one piece",
